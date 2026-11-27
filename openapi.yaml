@@ -1,0 +1,218 @@
+openapi: 3.1.0
+info:
+  title: Universal Auditable Memory Protocol (UAMP)
+  version: 0.1.0
+  summary: Open, model-agnostic contract for deterministic, SHA-256 verifiable long-term agent memory.
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+servers:
+  - url: https://eval.longmemos.com
+    description: On-demand sandboxed black-box evaluation endpoint (requires time-limited key)
+security:
+  - BearerAuth: []
+paths:
+  /uamp/v1/ingest:
+    post:
+      operationId: ingestEvents
+      summary: Ingest immutable raw events into an isolated namespace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngestRequest'
+      responses:
+        '200':
+          description: Events persisted with immutable provenance anchors
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestResponse'
+  /uamp/v1/recall:
+    post:
+      operationId: recallEvidence
+      summary: Retrieve active memory facts and bounded provenance spans
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecallRequest'
+      responses:
+        '200':
+          description: Bounded evidence recall result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecallResponse'
+  /uamp/v1/verify:
+    post:
+      operationId: verifyReceipt
+      summary: Cryptographically recompute SHA-256 over exact UTF-8 byte span
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+      responses:
+        '200':
+          description: Cryptographic verification receipt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyResponse'
+  /uamp/v1/namespaces/{namespace}:
+    delete:
+      operationId: purgeNamespace
+      summary: Purge an isolated evaluation namespace
+      parameters:
+        - name: namespace
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-zA-Z0-9._-]{1,128}$'
+      responses:
+        '200':
+          description: Namespace purged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  namespace:
+                    type: string
+                  purged:
+                    type: boolean
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    RawEvent:
+      type: object
+      required: [event_id, role, content, timestamp_utc]
+      properties:
+        event_id:
+          type: string
+        session_id:
+          type: string
+        role:
+          type: string
+          enum: [user, assistant, tool, document]
+        content:
+          type: string
+        timestamp_utc:
+          type: string
+          format: date-time
+    IngestRequest:
+      type: object
+      required: [namespace, events]
+      properties:
+        namespace:
+          type: string
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/RawEvent'
+    IngestResponse:
+      type: object
+      required: [namespace, ingested_count, event_digests]
+      properties:
+        namespace:
+          type: string
+        ingested_count:
+          type: integer
+        event_digests:
+          type: array
+          items:
+            type: object
+            properties:
+              event_id:
+                type: string
+              sha256:
+                type: string
+              utf8_bytes:
+                type: integer
+    RecallRequest:
+      type: object
+      required: [namespace, query]
+      properties:
+        namespace:
+          type: string
+        query:
+          type: string
+        top_k:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 20
+        as_of_utc:
+          type: string
+          format: date-time
+    EvidenceItem:
+      type: object
+      required: [fact_id, text, event_id, byte_start, byte_end, sha256, status]
+      properties:
+        fact_id:
+          type: string
+        text:
+          type: string
+        event_id:
+          type: string
+        byte_start:
+          type: integer
+        byte_end:
+          type: integer
+        sha256:
+          type: string
+        status:
+          type: string
+          enum: [active, superseded]
+        supersedes:
+          type: array
+          items:
+            type: string
+    RecallResponse:
+      type: object
+      required: [namespace, items]
+      properties:
+        namespace:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenceItem'
+    VerifyRequest:
+      type: object
+      required: [namespace, event_id, byte_start, byte_end, expected_sha256]
+      properties:
+        namespace:
+          type: string
+        event_id:
+          type: string
+        byte_start:
+          type: integer
+        byte_end:
+          type: integer
+        expected_sha256:
+          type: string
+    VerifyResponse:
+      type: object
+      required: [verified, recorded_sha256, recomputed_sha256, utf8_bytes, byte_start, byte_end]
+      properties:
+        verified:
+          type: boolean
+        recorded_sha256:
+          type: string
+        recomputed_sha256:
+          type: string
+        utf8_bytes:
+          type: integer
+        byte_start:
+          type: integer
+        byte_end:
+          type: integer
