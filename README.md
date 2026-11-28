@@ -6,6 +6,8 @@
 
 Public protocol contract, zero-dependency Python & TypeScript SDKs, and Standard Model Context Protocol (MCP) adapter metadata for **LongMemOS UAMP v0.2**.
 
+**Technical Report:** [LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents (Zenodo DOI: 10.5281/zenodo.24623205)](https://doi.org/10.5281/zenodo.24623205)
+
 ---
 
 ## Repository Contents
