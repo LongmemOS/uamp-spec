@@ -1,0 +1,468 @@
+openapi: 3.1.0
+info:
+  title: LongMemOS UAMP Data Plane API
+  version: 0.2.0
+  description: >
+    Unified Agent Memory Protocol (UAMP) v0.2 data-plane contract for LongMemOS v2.1.
+    Agent runtimes and adapters connect directly to the LongMemOS UAMP server /v2/memories/* endpoints.
+    All error responses use RFC 7807 Problem Details with deterministic error_code values.
+servers:
+  - url: http://127.0.0.1:8787
+    description: Local or intranet LongMemOS UAMP server data-plane listener
+security:
+  - BearerAuth: []
+paths:
+  /v2/health:
+    get:
+      operationId: getDataPlaneHealth
+      summary: Data-plane readiness probe
+      security: []
+      responses:
+        "200":
+          description: Service ready
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service, version, embedded_models]
+                properties:
+                  status:
+                    type: string
+                    enum: [healthy, read_only_export]
+                  service:
+                    type: string
+                  version:
+                    type: string
+                  embedded_models:
+                    type: boolean
+                    const: false
+                  license_state:
+                    type: string
+                    enum: [active, grace_warning, read_only_export, unlicensed_dev]
+  /v2/memories/ingest:
+    post:
+      operationId: ingestMemory
+      summary: Ingest an immutable UTF-8 memory event with Write-Single Scope URI enforcement
+      description: >
+        Stores immutable raw UTF-8 text (chunked on 32 KiB UTF-8 char boundaries) under a single
+        authorized write_scope. Enforces Idempotency-Key deduplication, server-assigned monotonic
+        logical_seq, and consistency=strong WAL visibility barrier before returning.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/ConsistencyHeader"
+        - $ref: "#/components/parameters/RuntimeHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IngestRequest"
+      responses:
+        "201":
+          description: Memory event committed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestResponse"
+        "200":
+          description: Idempotent replay of an identical payload returning original receipt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestResponse"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "402":
+          $ref: "#/components/responses/Problem402"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "429":
+          $ref: "#/components/responses/Problem429"
+  /v2/memories/recall:
+    post:
+      operationId: recallMemories
+      summary: Recall grounded memory items using Read-Merge Scope URI pre-filtering
+      description: >
+        Intersects requested read_scopes with caller authorized scopes and pre-filters candidates
+        before ranking so unauthorized scopes can never enter recall output.
+      parameters:
+        - $ref: "#/components/parameters/RuntimeHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecallRequest"
+      responses:
+        "200":
+          description: Grounded recall results with provenance metadata and SHA-256 digests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecallResponse"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "429":
+          $ref: "#/components/responses/Problem429"
+  /v2/memories/verify:
+    post:
+      operationId: verifyMemoryEvidence
+      summary: Recompute live SHA-256 over immutable stored UTF-8 text or byte span
+      parameters:
+        - $ref: "#/components/parameters/RuntimeHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyRequest"
+      responses:
+        "200":
+          description: Cryptographic hash verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifyResponse"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+  /v2/memories/scopes:
+    get:
+      operationId: listAuthorizedScopes
+      summary: List caller authorized read_scopes, write_scopes, and max_classification
+      responses:
+        "200":
+          description: Authorized scopes for the authenticated caller principal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthorizedScopesResponse"
+        "401":
+          $ref: "#/components/responses/Problem401"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT or Endpoint API Key
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: UUIDv7 or deterministic turn hash for atomic write deduplication
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 256
+    ConsistencyHeader:
+      name: X-LMOS-Consistency
+      in: header
+      required: false
+      description: Read-after-write visibility barrier policy (default strong)
+      schema:
+        type: string
+        enum: [strong, eventual]
+        default: strong
+    RuntimeHeader:
+      name: X-LMOS-Runtime
+      in: header
+      required: false
+      description: Caller runtime adapter identifier
+      schema:
+        type: string
+        enum: [lmos-proxy, lmos-mcp, zeroos, langgraph, custom]
+  schemas:
+    ScopeUri:
+      type: string
+      pattern: "^org:[a-z0-9_-]+(/(branch|dept|proj|team|user):[a-z0-9_-]+)*$"
+      description: Canonical Scope URI starting with org:<id>
+    ClassificationLevel:
+      type: string
+      enum: [public, internal, confidential, restricted]
+    ErrorCode:
+      type: string
+      enum:
+        - AUTH_INVALID_TOKEN
+        - AUTH_SCOPE_FORBIDDEN
+        - AUTH_CLASSIFICATION_FORBIDDEN
+        - IDEMPOTENCY_PAYLOAD_CONFLICT
+        - LICENSE_MISSING_OR_INVALID_SIGNATURE
+        - LICENSE_DOMAIN_MISMATCH
+        - LICENSE_READ_ONLY_EXPORT
+        - LICENSE_MAINTENANCE_EXPIRED
+        - LICENSE_UPGRADE_NOT_AUTHORIZED
+        - LICENSE_DOWNGRADE_FORBIDDEN
+        - CONFIG_FORBIDDEN_KEY
+        - FEATURE_NOT_IN_COMMUNITY_EDITION
+        - AUDIT_SHA256_MISMATCH
+        - RATE_LIMIT_EXCEEDED
+    ProblemDetails:
+      type: object
+      additionalProperties: true
+      required: [type, title, status, detail, error_code]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        error_code:
+          $ref: "#/components/schemas/ErrorCode"
+    IngestRequest:
+      type: object
+      additionalProperties: false
+      required: [write_scope, raw_payload]
+      properties:
+        write_scope:
+          $ref: "#/components/schemas/ScopeUri"
+        classification:
+          $ref: "#/components/schemas/ClassificationLevel"
+          default: internal
+        actor_id:
+          type: string
+          minLength: 1
+        source_runtime:
+          type: string
+          minLength: 1
+        event_kind:
+          type: string
+          enum: [user_turn, assistant_turn, approval, policy_update, system_event]
+          default: user_turn
+        effective_at:
+          type: string
+          format: date-time
+          description: RFC3339 optional client observation hint
+        raw_payload:
+          type: string
+          minLength: 1
+          description: Immutable UTF-8 text (chunked on 32 KiB UTF-8 character boundaries)
+        supersedes_event_id:
+          type: string
+        metadata:
+          type: object
+          additionalProperties:
+            type: [string, number, boolean, "null"]
+          description: Flat JSON map (evaluation leakage fields forbidden)
+    IngestResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - event_id
+        - logical_seq
+        - write_scope
+        - payload_sha256
+        - utf8_byte_len
+        - committed_at
+        - idempotency_replayed
+      properties:
+        event_id:
+          type: string
+        logical_seq:
+          type: integer
+          minimum: 1
+        write_scope:
+          $ref: "#/components/schemas/ScopeUri"
+        payload_sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        utf8_byte_len:
+          type: integer
+          minimum: 0
+        committed_at:
+          type: string
+          format: date-time
+        idempotency_replayed:
+          type: boolean
+    RecallRequest:
+      type: object
+      additionalProperties: false
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 1
+        read_scopes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScopeUri"
+          default: []
+        max_classification:
+          $ref: "#/components/schemas/ClassificationLevel"
+          default: restricted
+        top_k:
+          type: integer
+          minimum: 1
+          maximum: 500
+          default: 10
+        as_of:
+          type: string
+          format: date-time
+        include_superseded:
+          type: boolean
+          default: false
+    RecallItem:
+      type: object
+      additionalProperties: false
+      required:
+        - event_id
+        - source_scope
+        - classification
+        - version_state
+        - superseded_by
+        - effective_at
+        - utf8_byte_span
+        - excerpt
+        - sha256_digest
+      properties:
+        event_id:
+          type: string
+        source_scope:
+          $ref: "#/components/schemas/ScopeUri"
+        classification:
+          $ref: "#/components/schemas/ClassificationLevel"
+        version_state:
+          type: string
+          enum: [active, superseded]
+        superseded_by:
+          type: [string, "null"]
+        effective_at:
+          type: string
+          format: date-time
+        utf8_byte_span:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: integer
+            minimum: 0
+        excerpt:
+          type: string
+        sha256_digest:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+    RecallResponse:
+      type: object
+      additionalProperties: false
+      required: [items, server_logical_seq, recall_latency_ms]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecallItem"
+        server_logical_seq:
+          type: integer
+          minimum: 0
+        recall_latency_ms:
+          type: number
+          minimum: 0
+    VerifyRequest:
+      type: object
+      additionalProperties: false
+      required: [event_id, expected_sha256]
+      properties:
+        event_id:
+          type: string
+          minLength: 1
+        expected_sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        utf8_byte_span:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: integer
+            minimum: 0
+    VerifyResponse:
+      type: object
+      additionalProperties: false
+      required: [verified, recomputed_sha256, raw_span_text, scope_uri]
+      properties:
+        verified:
+          type: boolean
+        recomputed_sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        raw_span_text:
+          type: string
+        scope_uri:
+          $ref: "#/components/schemas/ScopeUri"
+    AuthorizedScopesResponse:
+      type: object
+      additionalProperties: false
+      required: [actor_id, read_scopes, write_scopes, max_classification]
+      properties:
+        actor_id:
+          type: string
+        read_scopes:
+          type: array
+          items:
+            type: string
+        write_scopes:
+          type: array
+          items:
+            type: string
+        max_classification:
+          $ref: "#/components/schemas/ClassificationLevel"
+  responses:
+    Problem400:
+      description: Bad Request
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Problem401:
+      description: Unauthorized
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Problem402:
+      description: License Read-Only Restriction
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Problem403:
+      description: Forbidden
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Problem404:
+      description: Not Found
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Problem409:
+      description: Idempotency Conflict
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Problem429:
+      description: Rate Limit Exceeded
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"

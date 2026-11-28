@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "longmemos-stdio": {
+      "command": "lmos-mcp",
+      "args": [
+        "--transport",
+        "stdio",
+        "--lmos-url",
+        "http://127.0.0.1:8787",
+        "--default-scope",
+        "org:acme/dept:engineering",
+        "--actor-id",
+        "ide-agent"
+      ],
+      "env": {
+        "LMOS_TOKEN": "<YOUR_SCOPED_BEARER_TOKEN>"
+      }
+    },
+    "longmemos-sse": {
+      "url": "http://127.0.0.1:8788/sse",
+      "notes": "Start with: lmos-mcp --transport sse --bind 127.0.0.1:8788 --lmos-url http://127.0.0.1:8787 --default-scope org:acme/dept:engineering"
+    }
+  }
+}

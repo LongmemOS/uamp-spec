@@ -1,36 +1,111 @@
-# UAMP — Universal Auditable Memory Protocol (v0.1 Draft)
+# LongMemOS Unified Agent Memory Protocol (UAMP) — v0.2 Public Specification & SDKs
 
-[![Spec Status](https://img.shields.io/badge/Spec-v0.1%20Draft-blue)](./openapi.yaml)
-[![License](https://img.shields.io/badge/License-Apache--2.0-lightgrey)](./LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg](./LICENSE)
+[![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0-green.svg)](./uamp-spec/openapi.yaml)
+[![Zero External Dependencies](https://img.shields.io/badge/Dependencies-Zero-brightgreen.svg)](#sdks)
 
-**UAMP (Universal Auditable Memory Protocol)** is an open, model-agnostic HTTP/JSON protocol specification for **deterministic, cryptographically verifiable long-term memory** in AI Agents.
+Public protocol contract, zero-dependency Python & TypeScript SDKs, and Standard Model Context Protocol (MCP) adapter metadata for **LongMemOS UAMP v0.2**.
 
-While MCP and A2A standardize tool invocation and agent-to-agent messaging, UAMP standardizes the **sovereign memory layer**: how any agent writes immutable raw events, resolves superseded state across long horizons, retrieves bounded evidence, and cryptographically verifies UTF-8 byte spans via SHA-256 receipts without vendor lock-in.
+---
 
-## Core Design Principles
+## Repository Contents
 
-1. **Model-Agnostic Sovereignty:** Memory lives independently of any LLM vendor or conversation window.
-2. **Zero-Destructive-Summary Provenance:** Every recalled memory fact traces back to an immutable raw source event with exact UTF-8 byte offsets `[byte_start, byte_end)`.
-3. **Cryptographic Verifiability:** Every evidence span carries a recomputable SHA-256 digest so regulated industries (finance, healthcare, manufacturing, government) can audit AI outputs deterministically.
-4. **Deterministic Supersession:** Conflicting updates over time are linked via explicit `supersedes` chains rather than relying solely on fuzzy vector similarity.
-5. **Strict Tenant & Namespace Isolation:** Hard namespace boundaries with ephemeral TTL purge support for zero-retention blind evaluations.
-
-## Public Black-Box Evaluation Endpoints (v0.1)
-
-See [`openapi.yaml`](./openapi.yaml) for the complete OpenAPI 3.1 contract:
-
-| Method & Path | Purpose |
+| Path | Description |
 | :--- | :--- |
-| `POST /uamp/v1/ingest` | Ingest raw conversation turns / events into an isolated tenant namespace (0-LLM deterministic persistence) |
-| `POST /uamp/v1/recall` | Query active memory facts and bounded evidence spans with `supersedes` resolution |
-| `POST /uamp/v1/verify` | Verify an evidence span's UTF-8 byte range and recompute its SHA-256 provenance receipt |
-| `DELETE /uamp/v1/namespaces/{namespace}` | Purge an isolated tenant/evaluation namespace and destroy ephemeral state |
+| [`uamp-spec/openapi.yaml`](./uamp-spec/openapi.yaml) | Canonical OpenAPI 3.1.0 Data Plane specification (`/v2/health`, `/v2/memories/ingest`, `/v2/memories/recall`, `/v2/memories/verify`, `/v2/memories/scopes`) with RFC 7807 `ProblemDetails`. |
+| [`openapi.yaml`](./openapi.yaml) | Root mirror of `uamp-spec/openapi.yaml` (preserved for `v0.1` raw-URL compatibility). |
+| [`sdks/python/`](./sdks/python/README.md) | Zero-dependency synchronous (`UampClient`) & async (`AsyncUampClient`) Python 3.9+ SDK with `BoundedRetryQueue`. |
+| [`sdks/typescript/`](./sdks/typescript/README.md) | Zero-dependency ESM/CommonJS TypeScript SDK (`@longmemos/uamp-client`) for Node 20+ using native `fetch` and `node:crypto`. |
+| [`lmos-mcp/`](./lmos-mcp/README.md) | Model Context Protocol (MCP JSON-RPC 2.0) tool schemas (`manifest.json`), configuration examples (`mcp-config.example.json`), and usage docs for `stdio` & `sse` transports. |
 
-## Reference Benchmarks & Blind Verification
+---
 
-* **5-Benchmark / 10,957-Question Public Audit Kit:** [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks)
-* **Request a 72-Hour Sandboxed UAMP Evaluation Key:** See [`VERIFICATION_REQUEST.md`](https://github.com/LongmemOS/longmemos-benchmarks/blob/main/VERIFICATION_REQUEST.md) or email `eval@longmemos.com`.
+## Key Protocol Guarantees (UAMP v0.2)
+
+- **Write-Single / Read-Merge Scope URI Authorization**: Hierarchical tenant isolation (`org:<id>/dept:<dept>/...`) pre-filtered prior to retrieval ranking, paired with classification ceilings (`public`, `internal`, `confidential`, `restricted`).
+- **Strong Read-After-Write Consistency**: `X-LMOS-Consistency: strong` WAL commit barrier ensures ingested turns are immediately queryable on `/v2/memories/recall`.
+- **Atomic Deduplication (`Idempotency-Key`)**: Deterministic SHA-256 or client-supplied UUIDv7 keys prevent duplicate writes across proxy/agent retries and detect conflicting payload reuse (`HTTP 409 IDEMPOTENCY_PAYLOAD_CONFLICT`).
+- **Live Cryptographic Verification**: `/v2/memories/verify` recomputes live SHA-256 digests over immutable UTF-8 text or byte spans without external model inference.
+- **Zero Embedded Inference Models**: The UAMP data plane runs strictly offline with deterministic retrieval and microsecond-scale startup.
+
+---
+
+## Quickstart
+
+### Python SDK
+
+```bash
+cd sdks/python
+python3 -m unittest discover -s tests -v
+```
+
+```python
+from uamp_client import UampClient, IngestRequest, RecallRequest, BoundedRetryQueue
+
+client = UampClient(
+    base_url="http://127.0.0.1:8787",
+    token="<TOKEN>",
+    runtime="custom",
+    consistency="strong",
+    retry_queue=BoundedRetryQueue(max_size=1000),
+)
+
+receipt = client.ingest(
+    IngestRequest(
+        write_scope="org:acme/dept:engineering",
+        raw_payload="Maintenance window scheduled Sunday 02:00 UTC.",
+        classification="internal",
+    )
+)
+res = client.recall(
+    RecallRequest(
+        query="maintenance window",
+        read_scopes=["org:acme/dept:engineering"],
+        top_k=5,
+    )
+)
+print(receipt.event_id, len(res.items))
+```
+
+### TypeScript / Node.js SDK
+
+```bash
+cd sdks/typescript
+node --test test/client.test.mjs
+```
+
+```js
+import { UampClient, BoundedRetryQueue } from "@longmemos/uamp-client";
+
+const client = new UampClient({
+  baseUrl: "http://127.0.0.1:8787",
+  token: "<TOKEN>",
+  runtime: "custom",
+  consistency: "strong",
+  retryQueue: new BoundedRetryQueue({ maxSize: 1000 }),
+});
+
+const receipt = await client.ingest({
+  write_scope: "org:acme/dept:engineering",
+  raw_payload: "Maintenance window scheduled Sunday 02:00 UTC.",
+  classification: "internal",
+});
+console.log(receipt.event_id, receipt.logical_seq);
+```
+
+### MCP Adapter (`lmos-mcp`)
+
+See [`lmos-mcp/README.md`](./lmos-mcp/README.md) and [`lmos-mcp/mcp-config.example.json`](./lmos-mcp/mcp-config.example.json) to register `memory_recall`, `memory_ingest`, `memory_verify_evidence`, and `memory_list_scopes` over `stdio` or HTTP/SSE.
+
+---
+
+## Reference Benchmarks & Evaluation
+
+- **Website:** <https://longmemos.com>
+- **5-Benchmark / 10,957-Question Public Audit Kit:** [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks)
+- **Release Notes (EN / JA):** [`RELEASE_NOTES_v0.2.0.md`](./RELEASE_NOTES_v0.2.0.md)
+- **Evaluation Key & Protocol Inquiries:** `eval@longmemos.com`
 
 ## License
 
-Apache License 2.0.
+Apache License 2.0 ([`LICENSE`](./LICENSE)).

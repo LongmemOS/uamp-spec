@@ -1,0 +1,89 @@
+{
+  "name": "lmos-mcp",
+  "version": "0.2.0",
+  "protocolVersion": "2024-11-05",
+  "description": "LongMemOS UAMP v0.2 Standard Model Context Protocol (MCP) Adapter supporting stdio and HTTP/SSE transports.",
+  "transports": ["stdio", "sse"],
+  "uampContract": "../uamp-spec/openapi.yaml",
+  "tools": [
+    {
+      "name": "memory_recall",
+      "description": "Recall grounded memory items using UAMP v0.2 Read-Merge scope pre-filtering.",
+      "endpoint": "POST /v2/memories/recall",
+      "inputSchema": {
+        "type": "object",
+        "required": ["query"],
+        "additionalProperties": false,
+        "properties": {
+          "query": { "type": "string", "minLength": 1 },
+          "read_scopes": { "type": "array", "items": { "type": "string" } },
+          "max_classification": {
+            "type": "string",
+            "enum": ["public", "internal", "confidential", "restricted"]
+          },
+          "top_k": { "type": "integer", "minimum": 1, "maximum": 500 },
+          "as_of": { "type": "string", "format": "date-time" },
+          "include_superseded": { "type": "boolean" }
+        }
+      }
+    },
+    {
+      "name": "memory_ingest",
+      "description": "Ingest an immutable UTF-8 memory event with Write-Single scope enforcement, automatic Idempotency-Key, and strong consistency.",
+      "endpoint": "POST /v2/memories/ingest",
+      "inputSchema": {
+        "type": "object",
+        "required": ["raw_payload"],
+        "additionalProperties": false,
+        "properties": {
+          "write_scope": { "type": "string" },
+          "raw_payload": { "type": "string", "minLength": 1 },
+          "classification": {
+            "type": "string",
+            "enum": ["public", "internal", "confidential", "restricted"]
+          },
+          "actor_id": { "type": "string", "minLength": 1 },
+          "event_kind": {
+            "type": "string",
+            "enum": ["user_turn", "assistant_turn", "approval", "policy_update", "system_event"]
+          },
+          "effective_at": { "type": "string", "format": "date-time" },
+          "supersedes_event_id": { "type": "string" },
+          "metadata": { "type": "object" },
+          "idempotency_key": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "consistency": { "type": "string", "enum": ["strong", "eventual"] }
+        }
+      }
+    },
+    {
+      "name": "memory_verify_evidence",
+      "description": "Recompute live SHA-256 over immutable stored UTF-8 text or byte span.",
+      "endpoint": "POST /v2/memories/verify",
+      "inputSchema": {
+        "type": "object",
+        "required": ["event_id", "expected_sha256"],
+        "additionalProperties": false,
+        "properties": {
+          "event_id": { "type": "string", "minLength": 1 },
+          "expected_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "utf8_byte_span": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    {
+      "name": "memory_list_scopes",
+      "description": "List caller authorized read_scopes, write_scopes, and max_classification.",
+      "endpoint": "GET /v2/memories/scopes",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  ]
+}
