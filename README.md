@@ -109,6 +109,11 @@ See [`lmos-mcp/README.md`](./lmos-mcp/README.md) and [`lmos-mcp/mcp-config.examp
 - **72-Hour Black-Box Blind Evaluation Gateway:** The core retrieval engine (`mb-server`, SHA-256: `6fe5dc92554adaad94128f44d566c826a95f0dedc332d929e6d3e09f3ab6baba`) is commercial closed-source software (no source-level reproducible build or raw binary direct download is provided). Third-party evaluators, academic reviewers, and enterprise teams may run private blind test sets through our 72-hour isolated **UAMP v0.2.0** sandbox gateway (or schedule an NDA air-gapped on-site blind evaluation) — see [`VERIFICATION_REQUEST.md`](https://github.com/LongmemOS/longmemos-benchmarks/blob/main/VERIFICATION_REQUEST.md).
 - **Evaluation Key & Protocol Inquiries:** `eval@longmemos.com`
 
+> **Proprietary Commercial Software & Verification Boundary**
+> - **Closed-Source Core**: LongMemOS Core (`mb-server`) is proprietary commercial software. Only the UAMP protocol/thin SDKs (`uamp-spec`) and the first-party public audit kit (`longmemos-benchmarks`) are published publicly. We do **not** publish core source code, reproducible builds, bare downloadable binaries, or proprietary runtime internals (including internal retrieval pagination, candidate-budget windows, and context-packing parameters).
+> - **Write vs. Read Scope**: Our zero-LLM / zero-learned-embedding / zero-network claim applies strictly to the deterministic write and local indexing path. Downstream Reader LLM inference, optional asynchronous consolidation, and host infrastructure are separate from the deterministic write path.
+> - **Independent Verification Path**: [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks) is a verifiable **first-party public audit kit** (not a third-party audit), and the linked Zenodo DOI (`10.5281/zenodo.24623205`) is a technical preprint (not peer-reviewed). Third-party evaluators, benchmark maintainers, or enterprise teams wishing to independently measure end-to-end token usage, latency, memory footprint, and blind-set recall may request access to our **72-hour isolated black-box gateway** (`eval@longmemos.com`, via `uamp-spec v0.2.0`) or schedule an NDA air-gapped live evaluation.
+
 ## License
 
 Apache License 2.0 ([`LICENSE`](./LICENSE)).
