@@ -106,6 +106,7 @@ See [`lmos-mcp/README.md`](./lmos-mcp/README.md) and [`lmos-mcp/mcp-config.examp
 - **Website:** <https://longmemos.com>
 - **5-Benchmark / 10,957-Question Public Audit Kit:** [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks)
 - **Release Notes (EN / JA):** [`RELEASE_NOTES_v0.2.0.md`](./RELEASE_NOTES_v0.2.0.md)
+- **72-Hour Black-Box Blind Evaluation Gateway:** The core retrieval engine (`mb-server`, SHA-256: `6fe5dc92554adaad94128f44d566c826a95f0dedc332d929e6d3e09f3ab6baba`) is commercial closed-source software (no source-level reproducible build or raw binary direct download is provided). Third-party evaluators, academic reviewers, and enterprise teams may run private blind test sets through our 72-hour isolated **UAMP v0.2.0** sandbox gateway (or schedule an NDA air-gapped on-site blind evaluation) — see [`VERIFICATION_REQUEST.md`](https://github.com/LongmemOS/longmemos-benchmarks/blob/main/VERIFICATION_REQUEST.md).
 - **Evaluation Key & Protocol Inquiries:** `eval@longmemos.com`
 
 ## License
