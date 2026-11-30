@@ -2,7 +2,7 @@
 
 **协议版本：** UAMP `v0.2.0`（`OpenAPI 3.1.0`） · **网关地址：** `https://eval.longmemos.com` · **冻结核指纹前缀：** `6fe5dc92`（完整 SHA-256：`6fe5dc92554adaad94128f44d566c826a95f0dedc332d929e6d3e09f3ab6baba`）
 
-> **语言：** [English](./EVAL_72H_GUIDE.md) | 简体中文（当前）
+> **语言：** [English](./EVAL_72H_GUIDE.md) | [日本語](./EVAL_72H_GUIDE.ja.md) | 简体中文（当前）
 
 本指南面向外部独立验真者，提供基于自包含公开验证夹具（[`examples/fixtures/uamp_walkthrough_10q.json`](../examples/fixtures/uamp_walkthrough_10q.json)）、零第三方 Python 依赖、且严格执行 **Stage-S / Stage-A / Stage-J 物理隔离** 的 10 题端到端实机复现流程。
 

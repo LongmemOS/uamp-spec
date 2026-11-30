@@ -2,7 +2,7 @@
 
 **Protocol:** UAMP `v0.2.0` (`OpenAPI 3.1.0`) · **Gateway Endpoint:** `https://eval.longmemos.com` · **Core Fingerprint Prefix:** `6fe5dc92` (full SHA-256: `6fe5dc92554adaad94128f44d566c826a95f0dedc332d929e6d3e09f3ab6baba`)
 
-> **Languages:** English (this file) | [简体中文](./EVAL_72H_GUIDE.zh-CN.md)
+> **Languages:** English (this file) | [日本語](./EVAL_72H_GUIDE.ja.md) | [简体中文](./EVAL_72H_GUIDE.zh-CN.md)
 
 This guide walks an independent third-party evaluator through a complete, reproducible **10-question end-to-end verification** on `https://eval.longmemos.com` using a self-contained public verification fixture (`examples/fixtures/uamp_walkthrough_10q.json`), zero external Python dependencies, and strict **Stage-S / Stage-A / Stage-J** physical key isolation.
 
