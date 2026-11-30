@@ -8,6 +8,8 @@ Public protocol contract, zero-dependency Python & TypeScript SDKs, and Standard
 
 **Technical Report:** [LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents (Zenodo DOI: 10.5281/zenodo.24623205)](https://doi.org/10.5281/zenodo.24623205)
 
+**72-Hour Black-Box Blind Eval Walkthrough (10-Question Self-Contained Fixture):** [English Guide](./docs/EVAL_72H_GUIDE.md) | [简体中文实操指南](./docs/EVAL_72H_GUIDE.zh-CN.md)
+
 ---
 
 ## Repository Contents
@@ -19,6 +21,8 @@ Public protocol contract, zero-dependency Python & TypeScript SDKs, and Standard
 | [`sdks/python/`](./sdks/python/README.md) | Zero-dependency synchronous (`UampClient`) & async (`AsyncUampClient`) Python 3.9+ SDK with `BoundedRetryQueue`. |
 | [`sdks/typescript/`](./sdks/typescript/README.md) | Zero-dependency ESM/CommonJS TypeScript SDK (`@longmemos/uamp-client`) for Node 20+ using native `fetch` and `node:crypto`. |
 | [`lmos-mcp/`](./lmos-mcp/README.md) | Model Context Protocol (MCP JSON-RPC 2.0) tool schemas (`manifest.json`), configuration examples (`mcp-config.example.json`), and usage docs for `stdio` & `sse` transports. |
+| [`docs/EVAL_72H_GUIDE.md`](./docs/EVAL_72H_GUIDE.md) | End-to-end 72-hour black-box blind evaluation walkthrough ([简体中文指南](./docs/EVAL_72H_GUIDE.zh-CN.md)) demonstrating Stage-S/A/J physical key isolation and SHA-256 verification. |
+| [`examples/eval_10q_walkthrough.py`](./examples/eval_10q_walkthrough.py) | Zero-dependency Python walkthrough runner paired with the self-contained 10-question protocol fixture [`examples/fixtures/uamp_walkthrough_10q.json`](./examples/fixtures/uamp_walkthrough_10q.json) (supports `--fixture <path>`). |
 
 ---
 
@@ -106,6 +110,7 @@ See [`lmos-mcp/README.md`](./lmos-mcp/README.md) and [`lmos-mcp/mcp-config.examp
 - **Website:** <https://longmemos.com>
 - **5-Benchmark / 10,957-Question Public Audit Kit:** [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks)
 - **Release Notes (EN / JA):** [`RELEASE_NOTES_v0.2.0.md`](./RELEASE_NOTES_v0.2.0.md)
+- **72-Hour Walkthrough Guide (EN / 中文):** [`docs/EVAL_72H_GUIDE.md`](./docs/EVAL_72H_GUIDE.md) | [`docs/EVAL_72H_GUIDE.zh-CN.md`](./docs/EVAL_72H_GUIDE.zh-CN.md)
 - **72-Hour Black-Box Blind Evaluation Gateway:** The core retrieval engine (`mb-server`, SHA-256: `6fe5dc92554adaad94128f44d566c826a95f0dedc332d929e6d3e09f3ab6baba`) is commercial closed-source software (no source-level reproducible build or raw binary direct download is provided). Third-party evaluators, academic reviewers, and enterprise teams may run private blind test sets through our 72-hour isolated **UAMP v0.2.0** sandbox gateway (or schedule an NDA air-gapped on-site blind evaluation) — see [`VERIFICATION_REQUEST.md`](https://github.com/LongmemOS/longmemos-benchmarks/blob/main/VERIFICATION_REQUEST.md).
 - **Evaluation Key & Protocol Inquiries:** `eval@longmemos.com`
 

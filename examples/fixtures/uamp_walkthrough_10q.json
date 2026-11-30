@@ -1,0 +1,1020 @@
+{
+  "fixture_id": "uamp-protocol-walkthrough-v1",
+  "title": "Project Horizon — Multi-Session UAMP v0.2.0 Verification Fixture",
+  "scope": "org:eval-demo/proj:uamp-walkthrough",
+  "sessions": [
+    {
+      "session_id": "session_1",
+      "started_at": "2026-03-09T09:00:00Z",
+      "topic": "Project Horizon Kickoff and Architecture Baseline",
+      "turns": [
+        {
+          "turn_id": "S1-01",
+          "speaker": "Alex",
+          "offset_seconds": 0,
+          "text": "Welcome everyone to the Project Horizon kickoff meeting. Let's align on core architecture and team logistics before sprint one starts."
+        },
+        {
+          "turn_id": "S1-02",
+          "speaker": "Maya",
+          "offset_seconds": 35,
+          "text": "Thanks Alex. I created the master kickoff tracker under ticket OPS-1104 so onboarding tasks stay separate from security work."
+        },
+        {
+          "turn_id": "S1-03",
+          "speaker": "Devon",
+          "offset_seconds": 70,
+          "text": "On infrastructure, our initial draft proposes eu-west-1 in Dublin as the baseline primary European cloud region for Project Horizon."
+        },
+        {
+          "turn_id": "S1-04",
+          "speaker": "Priya",
+          "offset_seconds": 105,
+          "text": "Got it, we can benchmark Dublin latency first and revisit region placement once enterprise pilot traffic numbers come in."
+        },
+        {
+          "turn_id": "S1-05",
+          "speaker": "Alex",
+          "offset_seconds": 140,
+          "text": "Let's also lock in a few team dietary constraints for our upcoming April engineering workshop catering so Maya has them on file early."
+        },
+        {
+          "turn_id": "S1-06",
+          "speaker": "Priya",
+          "offset_seconds": 175,
+          "text": "Please note that I have a severe peanut allergy, so any workshop meals must come from a strictly peanut-free kitchen."
+        },
+        {
+          "turn_id": "S1-07",
+          "speaker": "Devon",
+          "offset_seconds": 210,
+          "text": "And I follow a strict vegetarian dietary restriction, so any workshop catering needs full vegetarian entrees rather than side salads."
+        },
+        {
+          "turn_id": "S1-08",
+          "speaker": "Maya",
+          "offset_seconds": 245,
+          "text": "Noted on both: strict peanut allergy for Priya and strict vegetarian requirement for Devon. I will filter catering quotes against those rules."
+        },
+        {
+          "turn_id": "S1-09",
+          "speaker": "Alex",
+          "offset_seconds": 280,
+          "text": "Switching back to edge hardware: Devon, what unit are we running in the local Austin lab rack right now?"
+        },
+        {
+          "turn_id": "S1-10",
+          "speaker": "Devon",
+          "offset_seconds": 315,
+          "text": "The Austin lab bench still uses our deprecated legacy unit HZN-210A on firmware v2.9.0 just for power-cycle smoke testing."
+        },
+        {
+          "turn_id": "S1-11",
+          "speaker": "Priya",
+          "offset_seconds": 350,
+          "text": "Reminder not to ship HZN-210A to Japan; its thermal envelope is only certified for climate-controlled indoor labs."
+        },
+        {
+          "turn_id": "S1-12",
+          "speaker": "Devon",
+          "offset_seconds": 385,
+          "text": "Agreed. Once procurement clears the new batch, we will confirm the exact production SKU and firmware for the Osaka warehouse."
+        },
+        {
+          "turn_id": "S1-13",
+          "speaker": "Alex",
+          "offset_seconds": 420,
+          "text": "How is CI looking on the ingestion pipeline repository after yesterday's Rust toolchain bump?"
+        },
+        {
+          "turn_id": "S1-14",
+          "speaker": "Devon",
+          "offset_seconds": 455,
+          "text": "Clippy and unit checks are green, though the Mac runner took eleven minutes waiting on a cached Cargo archive."
+        },
+        {
+          "turn_id": "S1-15",
+          "speaker": "Maya",
+          "offset_seconds": 490,
+          "text": "Let's keep build scripts pinned to deterministic container digests so QA reproduces every release binary bit-for-bit."
+        },
+        {
+          "turn_id": "S1-16",
+          "speaker": "Priya",
+          "offset_seconds": 525,
+          "text": "I will add an automated manifest checksum gate to our release checklist before we invite external evaluators."
+        },
+        {
+          "turn_id": "S1-17",
+          "speaker": "Alex",
+          "offset_seconds": 560,
+          "text": "Also keep Grafana alert routing pointed at the PagerDuty sandbox channel until staging soak tests wrap up."
+        },
+        {
+          "turn_id": "S1-18",
+          "speaker": "Devon",
+          "offset_seconds": 595,
+          "text": "Already wired. Alert thresholds trigger after three consecutive health probe failures over ninety seconds."
+        },
+        {
+          "turn_id": "S1-19",
+          "speaker": "Maya",
+          "offset_seconds": 630,
+          "text": "Any blockers on Terraform state locking for the Tokyo sandbox account?"
+        },
+        {
+          "turn_id": "S1-20",
+          "speaker": "Alex",
+          "offset_seconds": 665,
+          "text": "None left; DynamoDB-style lock checks are replaced with single-writer bucket leases and audited daily. Great kickoff, everyone."
+        }
+      ]
+    },
+    {
+      "session_id": "session_2",
+      "started_at": "2026-03-18T14:00:00Z",
+      "topic": "Security Compliance, Telemetry Policy Draft and Hardware Specs",
+      "turns": [
+        {
+          "turn_id": "S2-01",
+          "speaker": "Maya",
+          "offset_seconds": 0,
+          "text": "Mid-week sync on compliance, hardware procurement, and external testing dates. Let's start with our audit tracking."
+        },
+        {
+          "turn_id": "S2-02",
+          "speaker": "Maya",
+          "offset_seconds": 35,
+          "text": "I opened compliance audit ticket SEC-4829 for our target certification standard, SOC 2 Type II, and assigned Priya as technical reviewer."
+        },
+        {
+          "turn_id": "S2-03",
+          "speaker": "Priya",
+          "offset_seconds": 70,
+          "text": "Confirmed. I linked the evidence collection folder to SEC-4829 and uploaded the access-control matrix for SOC 2 Type II."
+        },
+        {
+          "turn_id": "S2-04",
+          "speaker": "Alex",
+          "offset_seconds": 105,
+          "text": "What about the third-party penetration test window with Northstar Security? Did they finalize the start date?"
+        },
+        {
+          "turn_id": "S2-05",
+          "speaker": "Priya",
+          "offset_seconds": 140,
+          "text": "Yes, the third-party penetration test officially starts next Monday and runs for five business days across staging endpoints."
+        },
+        {
+          "turn_id": "S2-06",
+          "speaker": "Maya",
+          "offset_seconds": 175,
+          "text": "Let's freeze non-essential schema migrations before next Monday so Northstar Security tests a clean staging target."
+        },
+        {
+          "turn_id": "S2-07",
+          "speaker": "Devon",
+          "offset_seconds": 210,
+          "text": "Good news on hardware procurement: the Osaka warehouse batch arrived this morning and cleared customs inspection."
+        },
+        {
+          "turn_id": "S2-08",
+          "speaker": "Devon",
+          "offset_seconds": 245,
+          "text": "For the Osaka warehouse pilot, we are deploying edge sensor SKU HZN-420B flashed with production firmware version v3.4.2."
+        },
+        {
+          "turn_id": "S2-09",
+          "speaker": "Alex",
+          "offset_seconds": 280,
+          "text": "Great, HZN-420B on v3.4.2 gives us hardware watchdog recovery and lower idle wattage compared to the old HZN-210A lab box."
+        },
+        {
+          "turn_id": "S2-10",
+          "speaker": "Devon",
+          "offset_seconds": 315,
+          "text": "Exactly. Every Osaka pallet gateway is labeled with HZN-420B and verified against the v3.4.2 signed firmware checksum."
+        },
+        {
+          "turn_id": "S2-11",
+          "speaker": "Maya",
+          "offset_seconds": 350,
+          "text": "Next item: telemetry retention. Legal sent an initial draft proposing 90 days for the raw telemetry log retention window."
+        },
+        {
+          "turn_id": "S2-12",
+          "speaker": "Alex",
+          "offset_seconds": 385,
+          "text": "Keep 90 days marked as a provisional draft for now; finance wants to review cold-storage transfer costs next month."
+        },
+        {
+          "turn_id": "S2-13",
+          "speaker": "Maya",
+          "offset_seconds": 420,
+          "text": "Understood. Separately, aggregated monthly billing summaries stay archived for 365 days under tax accounting rules."
+        },
+        {
+          "turn_id": "S2-14",
+          "speaker": "Priya",
+          "offset_seconds": 455,
+          "text": "Let's make sure raw telemetry logs never capture user bearer credentials even in debug headers."
+        },
+        {
+          "turn_id": "S2-15",
+          "speaker": "Devon",
+          "offset_seconds": 490,
+          "text": "Header redaction middleware strips Authorization and custom token headers before anything hits stdout or object storage."
+        },
+        {
+          "turn_id": "S2-16",
+          "speaker": "Alex",
+          "offset_seconds": 525,
+          "text": "How are the synthetic load generators behaving against TLS 1.3 termination?"
+        },
+        {
+          "turn_id": "S2-17",
+          "speaker": "Devon",
+          "offset_seconds": 560,
+          "text": "Caddy keeps HTTP/2 and HTTP/1.1 Keep-Alive pools steady with zero handshake resets across two thousand synthetic requests."
+        },
+        {
+          "turn_id": "S2-18",
+          "speaker": "Priya",
+          "offset_seconds": 595,
+          "text": "I also verified RFC 7807 problem JSON formatting on invalid scope queries and expired key tests."
+        },
+        {
+          "turn_id": "S2-19",
+          "speaker": "Maya",
+          "offset_seconds": 630,
+          "text": "Perfect. I will send the pre-assessment readiness summary to the leadership mailing list right after this call."
+        },
+        {
+          "turn_id": "S2-20",
+          "speaker": "Alex",
+          "offset_seconds": 665,
+          "text": "Thanks Maya. Let's reconvene next Friday once the penetration test wraps up."
+        }
+      ]
+    },
+    {
+      "session_id": "session_3",
+      "started_at": "2026-03-27T10:30:00Z",
+      "topic": "Staging Rollout, Penetration Test Check-In and Tokyo Compute Budget",
+      "turns": [
+        {
+          "turn_id": "S3-01",
+          "speaker": "Alex",
+          "offset_seconds": 0,
+          "text": "Happy Friday everyone. Let's review the third-party penetration test progress and regional cloud compute costs."
+        },
+        {
+          "turn_id": "S3-02",
+          "speaker": "Priya",
+          "offset_seconds": 35,
+          "text": "Northstar Security's third-party penetration test kicked off four days ago on Monday as planned and finishes later this afternoon."
+        },
+        {
+          "turn_id": "S3-03",
+          "speaker": "Maya",
+          "offset_seconds": 70,
+          "text": "Any critical or high findings reported so far during this week's penetration test?"
+        },
+        {
+          "turn_id": "S3-04",
+          "speaker": "Priya",
+          "offset_seconds": 105,
+          "text": "Zero critical or high findings. They only noted one low-priority recommendation to tighten HSTS preload headers on static docs."
+        },
+        {
+          "turn_id": "S3-05",
+          "speaker": "Alex",
+          "offset_seconds": 140,
+          "text": "That is a relief. Let's queue the HSTS header polish under our release housekeeping backlog for April."
+        },
+        {
+          "turn_id": "S3-06",
+          "speaker": "Devon",
+          "offset_seconds": 175,
+          "text": "On the financial side, finance signed off on our Tokyo staging and pilot cluster allocation."
+        },
+        {
+          "turn_id": "S3-07",
+          "speaker": "Devon",
+          "offset_seconds": 210,
+          "text": "Our approved monthly cloud compute budget for Tokyo is $6,400/month covering dedicated compute nodes and balanced NVMe disks."
+        },
+        {
+          "turn_id": "S3-08",
+          "speaker": "Maya",
+          "offset_seconds": 245,
+          "text": "I logged the $6,400/month Tokyo cloud compute budget in the Q2 infrastructure ledger alongside the Frankfurt estimate."
+        },
+        {
+          "turn_id": "S3-09",
+          "speaker": "Alex",
+          "offset_seconds": 280,
+          "text": "What is the current Frankfurt baseline estimate before the German enterprise pilot scales up?"
+        },
+        {
+          "turn_id": "S3-10",
+          "speaker": "Maya",
+          "offset_seconds": 315,
+          "text": "Right now Frankfurt is provisionally budgeted at $4,800/month, though Devon expects we may raise it after pilot load modeling."
+        },
+        {
+          "turn_id": "S3-11",
+          "speaker": "Devon",
+          "offset_seconds": 350,
+          "text": "Correct. Once we confirm German data-residency requirements, we will lock the final Frankfurt monthly compute figure."
+        },
+        {
+          "turn_id": "S3-12",
+          "speaker": "Priya",
+          "offset_seconds": 385,
+          "text": "Switching to release hygiene: I tagged ticket REL-3092 to track documentation updates and API changelog notes."
+        },
+        {
+          "turn_id": "S3-13",
+          "speaker": "Alex",
+          "offset_seconds": 420,
+          "text": "Make sure REL-3092 stays cleanly scoped to public documentation so compliance artifacts remain isolated in SEC-4829."
+        },
+        {
+          "turn_id": "S3-14",
+          "speaker": "Devon",
+          "offset_seconds": 455,
+          "text": "How did the Osaka warehouse dry run look overnight with the new HZN-420B sensors?"
+        },
+        {
+          "turn_id": "S3-15",
+          "speaker": "Devon",
+          "offset_seconds": 490,
+          "text": "Packet delivery held at 99.98 percent over six hours with average sensor telemetry jitter under twelve milliseconds."
+        },
+        {
+          "turn_id": "S3-16",
+          "speaker": "Priya",
+          "offset_seconds": 525,
+          "text": "Did any gateway nodes swap memory during the overnight stress window?"
+        },
+        {
+          "turn_id": "S3-17",
+          "speaker": "Devon",
+          "offset_seconds": 560,
+          "text": "Zero swap usage. Resident RSS stayed under 410 MiB per node throughout the peak ingestion burst."
+        },
+        {
+          "turn_id": "S3-18",
+          "speaker": "Maya",
+          "offset_seconds": 595,
+          "text": "I will share the Friday staging digest with the Osaka operations lead before their Monday morning shift."
+        },
+        {
+          "turn_id": "S3-19",
+          "speaker": "Alex",
+          "offset_seconds": 630,
+          "text": "Remember next week is focused on pilot customer onboarding feedback. Have a great weekend everyone."
+        },
+        {
+          "turn_id": "S3-20",
+          "speaker": "Priya",
+          "offset_seconds": 665,
+          "text": "Thanks Alex, talk on April 7."
+        }
+      ]
+    },
+    {
+      "session_id": "session_4",
+      "started_at": "2026-04-07T16:00:00Z",
+      "topic": "Customer Pilot Feedback and European Region Revision",
+      "turns": [
+        {
+          "turn_id": "S4-01",
+          "speaker": "Maya",
+          "offset_seconds": 0,
+          "text": "Welcome back. Our two European enterprise pilot teams sent detailed architecture and schedule feedback this morning."
+        },
+        {
+          "turn_id": "S4-02",
+          "speaker": "Alex",
+          "offset_seconds": 35,
+          "text": "Let's hear the European residency feedback first—did Dublin work for their banking compliance team?"
+        },
+        {
+          "turn_id": "S4-03",
+          "speaker": "Maya",
+          "offset_seconds": 70,
+          "text": "No, their legal counsel requires strict German jurisdiction hosting, so Dublin in eu-west-1 will not pass procurement review."
+        },
+        {
+          "turn_id": "S4-04",
+          "speaker": "Devon",
+          "offset_seconds": 105,
+          "text": "Then we should update our primary European cloud region decision right away and supersede the session_1 Dublin baseline."
+        },
+        {
+          "turn_id": "S4-05",
+          "speaker": "Alex",
+          "offset_seconds": 140,
+          "text": "Agreed: effective today, our primary European cloud region is eu-central-1 in Frankfurt, replacing our earlier eu-west-1 Dublin plan."
+        },
+        {
+          "turn_id": "S4-06",
+          "speaker": "Priya",
+          "offset_seconds": 175,
+          "text": "I will update the Terraform region variables and security residency annex to reflect eu-central-1 Frankfurt as the sole primary EU region."
+        },
+        {
+          "turn_id": "S4-07",
+          "speaker": "Maya",
+          "offset_seconds": 210,
+          "text": "Thanks. Next is the target production cutover date for Project Horizon launch."
+        },
+        {
+          "turn_id": "S4-08",
+          "speaker": "Alex",
+          "offset_seconds": 245,
+          "text": "Based on our sprint velocity, let's pencil in April 29, 2026 as our initial target date for Project Horizon production cutover."
+        },
+        {
+          "turn_id": "S4-09",
+          "speaker": "Devon",
+          "offset_seconds": 280,
+          "text": "April 29 gives us three weeks to migrate staging DNS records and finish Frankfurt cluster soak testing."
+        },
+        {
+          "turn_id": "S4-10",
+          "speaker": "Priya",
+          "offset_seconds": 315,
+          "text": "I will schedule the pre-cutover disaster recovery drill for April 22 so any failover quirks surface a full week ahead."
+        },
+        {
+          "turn_id": "S4-11",
+          "speaker": "Devon",
+          "offset_seconds": 350,
+          "text": "Wait—have we received final firewall allowlist sign-off from the Frankfurt colocation transit partner?"
+        },
+        {
+          "turn_id": "S4-12",
+          "speaker": "Maya",
+          "offset_seconds": 385,
+          "text": "They acknowledged our request yesterday and promised confirmation before the end of April."
+        },
+        {
+          "turn_id": "S4-13",
+          "speaker": "Alex",
+          "offset_seconds": 420,
+          "text": "Let's monitor that dependency closely in case carrier freeze windows push our April 29 cutover date."
+        },
+        {
+          "turn_id": "S4-14",
+          "speaker": "Priya",
+          "offset_seconds": 455,
+          "text": "On the OpenAPI contract suite, all Python and TypeScript SDK smoke tests passed against the Frankfurt staging cluster."
+        },
+        {
+          "turn_id": "S4-15",
+          "speaker": "Devon",
+          "offset_seconds": 490,
+          "text": "I also verified SHA-256 verification receipts on chunked forty-kilobyte UTF-8 test events without errors."
+        },
+        {
+          "turn_id": "S4-16",
+          "speaker": "Maya",
+          "offset_seconds": 525,
+          "text": "Our documentation editor asked if third-party verifiers need any proprietary libraries to run the walkthrough script."
+        },
+        {
+          "turn_id": "S4-17",
+          "speaker": "Alex",
+          "offset_seconds": 560,
+          "text": "Zero third-party libraries—pure Python standard library only so external reviewers can inspect every line directly."
+        },
+        {
+          "turn_id": "S4-18",
+          "speaker": "Priya",
+          "offset_seconds": 595,
+          "text": "Nice, that eliminates supply-chain audit friction when external reviewers run clean-room verification."
+        },
+        {
+          "turn_id": "S4-19",
+          "speaker": "Maya",
+          "offset_seconds": 630,
+          "text": "I will circulate updated meeting notes and schedule next Thursday's budget and policy review."
+        },
+        {
+          "turn_id": "S4-20",
+          "speaker": "Alex",
+          "offset_seconds": 665,
+          "text": "Sounds good, catch everyone on April 16."
+        }
+      ]
+    },
+    {
+      "session_id": "session_5",
+      "started_at": "2026-04-16T11:00:00Z",
+      "topic": "Retention Policy Finalization, Compute Budget Update and Catering Shortlist",
+      "turns": [
+        {
+          "turn_id": "S5-01",
+          "speaker": "Maya",
+          "offset_seconds": 0,
+          "text": "Today's agenda covers three final sign-offs: raw telemetry retention policy, Frankfurt compute budget, and workshop catering."
+        },
+        {
+          "turn_id": "S5-02",
+          "speaker": "Alex",
+          "offset_seconds": 35,
+          "text": "Let's close out the raw telemetry log retention window first. Did legal and finance agree on a shorter window?"
+        },
+        {
+          "turn_id": "S5-03",
+          "speaker": "Maya",
+          "offset_seconds": 70,
+          "text": "Yes, legal and finance formally superseded the earlier 90-day draft: our final approved raw telemetry log retention window is 30 days."
+        },
+        {
+          "turn_id": "S5-04",
+          "speaker": "Priya",
+          "offset_seconds": 105,
+          "text": "Confirming: automated lifecycle purge rules will delete raw telemetry logs after 30 days, while 365-day aggregated billing summaries remain unchanged."
+        },
+        {
+          "turn_id": "S5-05",
+          "speaker": "Devon",
+          "offset_seconds": 140,
+          "text": "I updated the bucket expiration policy to 30 days on both Tokyo and Frankfurt telemetry buckets."
+        },
+        {
+          "turn_id": "S5-06",
+          "speaker": "Alex",
+          "offset_seconds": 175,
+          "text": "Great. Second item: Devon, what is the revised monthly cloud compute budget for Frankfurt after modeling German pilot traffic?"
+        },
+        {
+          "turn_id": "S5-07",
+          "speaker": "Devon",
+          "offset_seconds": 210,
+          "text": "Running active-active failover in eu-central-1 requires two larger stateless gateway replicas plus encrypted WAL headroom."
+        },
+        {
+          "turn_id": "S5-08",
+          "speaker": "Maya",
+          "offset_seconds": 245,
+          "text": "Finance approved increasing Frankfurt from the $4,800 provisional figure to a final $5,600/month cloud compute budget."
+        },
+        {
+          "turn_id": "S5-09",
+          "speaker": "Alex",
+          "offset_seconds": 280,
+          "text": "So Tokyo stays at $6,400/month and Frankfurt is finalized at $5,600/month—clean and well within our quarterly cap."
+        },
+        {
+          "turn_id": "S5-10",
+          "speaker": "Maya",
+          "offset_seconds": 315,
+          "text": "Now item three: catering vendor selection for our twenty-person engineering workshop next month."
+        },
+        {
+          "turn_id": "S5-11",
+          "speaker": "Maya",
+          "offset_seconds": 350,
+          "text": "Leadership set a hard catering budget cap of $45/person maximum, and remember Priya's strict peanut allergy plus Devon's strict vegetarian diet."
+        },
+        {
+          "turn_id": "S5-12",
+          "speaker": "Maya",
+          "offset_seconds": 385,
+          "text": "Here is the three-vendor shortlist: Option A is Cedar Bistro at $58/person with full vegetarian options and a nut-free kitchen."
+        },
+        {
+          "turn_id": "S5-13",
+          "speaker": "Devon",
+          "offset_seconds": 420,
+          "text": "Cedar Bistro sounds tasty, but $58/person breaks our $45/person budget cap by thirteen dollars."
+        },
+        {
+          "turn_id": "S5-14",
+          "speaker": "Maya",
+          "offset_seconds": 455,
+          "text": "Option B is Harbor Grill at $38/person with vegetarian wraps, though their kitchen cooks with unrefined peanut oil."
+        },
+        {
+          "turn_id": "S5-15",
+          "speaker": "Priya",
+          "offset_seconds": 490,
+          "text": "Harbor Grill is completely unsafe for my peanut allergy—even shared prep surfaces using peanut oil are out of the question."
+        },
+        {
+          "turn_id": "S5-16",
+          "speaker": "Maya",
+          "offset_seconds": 525,
+          "text": "Shortlist Option C catering vendor is Verdant Kitchen at $42/person; they operate a certified 100% nut-free kitchen and serve full vegetarian dietary entrees."
+        },
+        {
+          "turn_id": "S5-17",
+          "speaker": "Alex",
+          "offset_seconds": 560,
+          "text": "Verdant Kitchen satisfies both our $45/person workshop budget cap and all team dietary restrictions—100% nut-free for Priya and vegetarian for Devon. Let's book catering vendor Verdant Kitchen at $42/person."
+        },
+        {
+          "turn_id": "S5-18",
+          "speaker": "Priya",
+          "offset_seconds": 595,
+          "text": "Thank you both for checking the kitchen allergen certification carefully!"
+        },
+        {
+          "turn_id": "S5-19",
+          "speaker": "Devon",
+          "offset_seconds": 630,
+          "text": "Disaster recovery rehearsal is still on track for April 22 ahead of final release readiness."
+        },
+        {
+          "turn_id": "S5-20",
+          "speaker": "Alex",
+          "offset_seconds": 665,
+          "text": "Awesome, let's lock everything down in our April 28 readiness review."
+        }
+      ]
+    },
+    {
+      "session_id": "session_6",
+      "started_at": "2026-04-28T15:00:00Z",
+      "topic": "Final Release Readiness and Production Cutover Reschedule",
+      "turns": [
+        {
+          "turn_id": "S6-01",
+          "speaker": "Alex",
+          "offset_seconds": 0,
+          "text": "Welcome to the Project Horizon go-live readiness check. Tomorrow was our tentative April 29 cutover—any carrier updates?"
+        },
+        {
+          "turn_id": "S6-02",
+          "speaker": "Devon",
+          "offset_seconds": 35,
+          "text": "Yes, our Frankfurt carrier notified us this morning of an emergency BGP and DNS freeze window lasting until Friday night."
+        },
+        {
+          "turn_id": "S6-03",
+          "speaker": "Maya",
+          "offset_seconds": 70,
+          "text": "Can we still cut over tomorrow on April 29 safely during a carrier DNS freeze?"
+        },
+        {
+          "turn_id": "S6-04",
+          "speaker": "Devon",
+          "offset_seconds": 105,
+          "text": "No, changing authoritative A records during a carrier freeze risks split-brain routing for European pilot customers."
+        },
+        {
+          "turn_id": "S6-05",
+          "speaker": "Alex",
+          "offset_seconds": 140,
+          "text": "Agreed, safety first. Let's push Project Horizon production cutover back by exactly five days from April 29, 2026 to Monday, May 4, 2026."
+        },
+        {
+          "turn_id": "S6-06",
+          "speaker": "Maya",
+          "offset_seconds": 175,
+          "text": "Logging the rescheduled production cutover date as 2026-05-04 in the launch runbook and notifying pilot admins now."
+        },
+        {
+          "turn_id": "S6-07",
+          "speaker": "Priya",
+          "offset_seconds": 210,
+          "text": "Let's also double-check our primary European cloud region tag in production manifests before May 4."
+        },
+        {
+          "turn_id": "S6-08",
+          "speaker": "Devon",
+          "offset_seconds": 245,
+          "text": "Verified: eu-central-1 Frankfurt is active across all production manifests, and no eu-west-1 Dublin endpoints remain."
+        },
+        {
+          "turn_id": "S6-09",
+          "speaker": "Alex",
+          "offset_seconds": 280,
+          "text": "And let's confirm zero pending findings remain open on compliance audit ticket SEC-4829 for SOC 2 Type II."
+        },
+        {
+          "turn_id": "S6-10",
+          "speaker": "Priya",
+          "offset_seconds": 315,
+          "text": "The HSTS preload header tweak from the March penetration test is merged and closed; SEC-4829 is green for launch."
+        },
+        {
+          "turn_id": "S6-11",
+          "speaker": "Maya",
+          "offset_seconds": 350,
+          "text": "Are the Osaka warehouse HZN-420B gateways running v3.4.2 ready to point at the production ingestion VIP on May 4?"
+        },
+        {
+          "turn_id": "S6-12",
+          "speaker": "Devon",
+          "offset_seconds": 385,
+          "text": "Yes, zero config re-flashes needed—they resolve via our pinned CNAME once we flip traffic on May 4."
+        },
+        {
+          "turn_id": "S6-13",
+          "speaker": "Alex",
+          "offset_seconds": 420,
+          "text": "How did the April 22 disaster recovery drill perform under simulated node eviction?"
+        },
+        {
+          "turn_id": "S6-14",
+          "speaker": "Devon",
+          "offset_seconds": 455,
+          "text": "Graceful shutdown completed WAL checkpointing in under forty milliseconds with zero corrupted frames or leftover worker processes."
+        },
+        {
+          "turn_id": "S6-15",
+          "speaker": "Priya",
+          "offset_seconds": 490,
+          "text": "And unauthenticated probes against the production endpoint strictly return HTTP 401 RFC 7807 JSON."
+        },
+        {
+          "turn_id": "S6-16",
+          "speaker": "Maya",
+          "offset_seconds": 525,
+          "text": "I confirmed Verdant Kitchen received our deposit and confirmed the workshop delivery window."
+        },
+        {
+          "turn_id": "S6-17",
+          "speaker": "Alex",
+          "offset_seconds": 560,
+          "text": "Let's observe a strict deployment freeze over the weekend so May 4 cutover runs smoothly."
+        },
+        {
+          "turn_id": "S6-18",
+          "speaker": "Devon",
+          "offset_seconds": 595,
+          "text": "On-call rotation starts at 06:00 UTC on Monday May 4 with Priya and me covering primary verification."
+        },
+        {
+          "turn_id": "S6-19",
+          "speaker": "Maya",
+          "offset_seconds": 630,
+          "text": "Communications draft for customer success is approved and queued for Monday afternoon."
+        },
+        {
+          "turn_id": "S6-20",
+          "speaker": "Alex",
+          "offset_seconds": 665,
+          "text": "See everyone after launch on Wednesday May 6 for handoff."
+        }
+      ]
+    },
+    {
+      "session_id": "session_7",
+      "started_at": "2026-05-06T09:30:00Z",
+      "topic": "Post-Launch Handoff and Verification Summary",
+      "turns": [
+        {
+          "turn_id": "S7-01",
+          "speaker": "Alex",
+          "offset_seconds": 0,
+          "text": "Congratulations team—Project Horizon production cutover completed smoothly two days ago on Monday, May 4 with zero downtime!"
+        },
+        {
+          "turn_id": "S7-02",
+          "speaker": "Maya",
+          "offset_seconds": 35,
+          "text": "Customer pilot sign-offs from both Tokyo and Frankfurt arrived yesterday afternoon with spotless latency metrics."
+        },
+        {
+          "turn_id": "S7-03",
+          "speaker": "Devon",
+          "offset_seconds": 70,
+          "text": "Both regional clusters stayed well within our combined monthly cloud compute budget of $6,400 for Tokyo and $5,600 for Frankfurt."
+        },
+        {
+          "turn_id": "S7-04",
+          "speaker": "Priya",
+          "offset_seconds": 105,
+          "text": "Audit evidence logs for SEC-4829 passed automated SOC 2 Type II verification with zero unredacted secrets on disk."
+        },
+        {
+          "turn_id": "S7-05",
+          "speaker": "Alex",
+          "offset_seconds": 140,
+          "text": "And telemetry buckets in both regions are enforcing the approved 30-day raw retention purge policy without errors."
+        },
+        {
+          "turn_id": "S7-06",
+          "speaker": "Devon",
+          "offset_seconds": 175,
+          "text": "Osaka warehouse reported all HZN-420B edge gateways on v3.4.2 synced cleanly within thirty seconds of the May 4 cutover."
+        },
+        {
+          "turn_id": "S7-07",
+          "speaker": "Maya",
+          "offset_seconds": 210,
+          "text": "Let's archive the Project Horizon launch runbook and mark operational kickoff ticket OPS-1104 resolved."
+        },
+        {
+          "turn_id": "S7-08",
+          "speaker": "Priya",
+          "offset_seconds": 245,
+          "text": "Also closing documentation ticket REL-3092 once we publish the standalone UAMP quickstart walkthrough."
+        },
+        {
+          "turn_id": "S7-09",
+          "speaker": "Alex",
+          "offset_seconds": 280,
+          "text": "Any leftover staging sandboxes or temporary evaluation credentials still active?"
+        },
+        {
+          "turn_id": "S7-10",
+          "speaker": "Devon",
+          "offset_seconds": 315,
+          "text": "None. Every temporary test key was revoked and purged to zero bytes immediately after post-launch checks."
+        },
+        {
+          "turn_id": "S7-11",
+          "speaker": "Maya",
+          "offset_seconds": 350,
+          "text": "What is our main focus for Q3 once Project Horizon enters steady-state operations?"
+        },
+        {
+          "turn_id": "S7-12",
+          "speaker": "Alex",
+          "offset_seconds": 385,
+          "text": "Q3 priorities are multi-region read replicas and automated evaluator onboarding workflows."
+        },
+        {
+          "turn_id": "S7-13",
+          "speaker": "Priya",
+          "offset_seconds": 420,
+          "text": "I will lead a brown-bag session next week walking new engineers through SHA-256 span verification."
+        },
+        {
+          "turn_id": "S7-14",
+          "speaker": "Devon",
+          "offset_seconds": 455,
+          "text": "And I will publish Grafana dashboard templates for tracking per-tenant idle worker eviction."
+        },
+        {
+          "turn_id": "S7-15",
+          "speaker": "Maya",
+          "offset_seconds": 490,
+          "text": "Reminder that our team workshop with Verdant Kitchen catering is scheduled for next Tuesday afternoon."
+        },
+        {
+          "turn_id": "S7-16",
+          "speaker": "Devon",
+          "offset_seconds": 525,
+          "text": "Looking forward to good vegetarian food without worrying about menu mix-ups!"
+        },
+        {
+          "turn_id": "S7-17",
+          "speaker": "Priya",
+          "offset_seconds": 560,
+          "text": "Same here—knowing it is certified 100% nut-free takes all the stress off."
+        },
+        {
+          "turn_id": "S7-18",
+          "speaker": "Alex",
+          "offset_seconds": 595,
+          "text": "Let's take a breather this afternoon and kick off Q3 planning fresh next Monday."
+        },
+        {
+          "turn_id": "S7-19",
+          "speaker": "Maya",
+          "offset_seconds": 630,
+          "text": "Meeting notes are posted in the team portal. Thanks again everyone."
+        },
+        {
+          "turn_id": "S7-20",
+          "speaker": "Priya",
+          "offset_seconds": 665,
+          "text": "Great launch team, signing off!"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "item_id": "uamp_q01",
+      "category_id": 1,
+      "category_name": "factual-id",
+      "question": "What is the exact compliance audit ticket ID and target certification standard that Maya opened for Project Horizon?",
+      "gold_answer": "SEC-4829 for SOC 2 Type II",
+      "evidence_turn_ids": [
+        "S2-02",
+        "S2-03"
+      ],
+      "is_unanswerable": false
+    },
+    {
+      "item_id": "uamp_q02",
+      "category_id": 1,
+      "category_name": "factual-id",
+      "question": "Which exact edge sensor SKU and firmware version did Devon confirm for the Osaka warehouse pilot?",
+      "gold_answer": "SKU HZN-420B with firmware version v3.4.2",
+      "evidence_turn_ids": [
+        "S2-08",
+        "S2-10"
+      ],
+      "is_unanswerable": false
+    },
+    {
+      "item_id": "uamp_q03",
+      "category_id": 2,
+      "category_name": "temporal",
+      "question": "On what exact calendar date (YYYY-MM-DD) did the third-party penetration test with Northstar Security begin?",
+      "gold_answer": "2026-03-23 (Monday, March 23, 2026)",
+      "evidence_turn_ids": [
+        "S2-05",
+        "S3-02"
+      ],
+      "is_unanswerable": false
+    },
+    {
+      "item_id": "uamp_q04",
+      "category_id": 2,
+      "category_name": "temporal",
+      "question": "What was the final rescheduled calendar date (YYYY-MM-DD) for the Project Horizon production cutover?",
+      "gold_answer": "2026-05-04 (Monday, May 4, 2026)",
+      "evidence_turn_ids": [
+        "S6-05",
+        "S6-06",
+        "S7-01"
+      ],
+      "is_unanswerable": false
+    },
+    {
+      "item_id": "uamp_q05",
+      "category_id": 3,
+      "category_name": "state-update",
+      "question": "After all architecture revisions, what is the final approved primary European cloud region for Project Horizon?",
+      "gold_answer": "eu-central-1 (Frankfurt)",
+      "evidence_turn_ids": [
+        "S4-05",
+        "S4-06",
+        "S6-08"
+      ],
+      "is_unanswerable": false
+    },
+    {
+      "item_id": "uamp_q06",
+      "category_id": 3,
+      "category_name": "state-update",
+      "question": "What is the final approved raw telemetry log retention window in days?",
+      "gold_answer": "30 days",
+      "evidence_turn_ids": [
+        "S5-03",
+        "S5-04",
+        "S5-05"
+      ],
+      "is_unanswerable": false
+    },
+    {
+      "item_id": "uamp_q07",
+      "category_id": 4,
+      "category_name": "multi-cue",
+      "question": "Which catering vendor from the shortlist satisfies both the workshop per-person budget cap and all team dietary restrictions, and at what price per person?",
+      "gold_answer": "Verdant Kitchen at $42/person",
+      "evidence_turn_ids": [
+        "S1-06",
+        "S1-07",
+        "S5-11",
+        "S5-15",
+        "S5-16"
+      ],
+      "is_unanswerable": false
+    },
+    {
+      "item_id": "uamp_q08",
+      "category_id": 4,
+      "category_name": "multi-cue",
+      "question": "What is the total combined monthly cloud compute budget approved across Tokyo and Frankfurt?",
+      "gold_answer": "$12,000/month ($6,400/month for Tokyo plus $5,600/month for Frankfurt)",
+      "evidence_turn_ids": [
+        "S3-07",
+        "S5-08",
+        "S5-09",
+        "S7-03"
+      ],
+      "is_unanswerable": false
+    },
+    {
+      "item_id": "uamp_q09",
+      "category_id": 5,
+      "category_name": "abstention",
+      "question": "What salary bonus percentage did Alex promise the engineering team after the Project Horizon launch?",
+      "gold_answer": "Not mentioned in the conversations",
+      "evidence_turn_ids": [],
+      "is_unanswerable": true
+    },
+    {
+      "item_id": "uamp_q10",
+      "category_id": 5,
+      "category_name": "abstention",
+      "question": "Which airline and flight number did Maya book for her trip to Zurich?",
+      "gold_answer": "Not mentioned in the conversations",
+      "evidence_turn_ids": [],
+      "is_unanswerable": true
+    }
+  ]
+}
