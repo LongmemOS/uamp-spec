@@ -1,8 +1,8 @@
 # 72時間隔離ブラックボックス評価ガイド（`eval.longmemos.com`）
 
-**プロトコル:** UAMP `v0.2.0`（`OpenAPI 3.1.0`） · **ゲートウェイエンドポイント:** `https://eval.longmemos.com` · **凍結コア指紋プレフィックス:** `6fe5dc92`（完全版 SHA-256: `6fe5dc92554adaad94128f44d566c826a95f0dedc332d929e6d3e09f3ab6baba`）
+**プロトコル:** [UAMP `v0.2.0`](https://github.com/LongmemOS/uamp-spec/releases/tag/v0.2.0)（`OpenAPI 3.1.0`） · **ゲートウェイエンドポイント:** `https://eval.longmemos.com` · **凍結コア指紋プレフィックス:** `6fe5dc92`（完全版 SHA-256: `6fe5dc92554adaad94128f44d566c826a95f0dedc332d929e6d3e09f3ab6baba`）
 
-> **言語:** [English](./EVAL_72H_GUIDE.md) | 日本語（本ドキュメント） | [简体中文](./EVAL_72H_GUIDE.zh-CN.md)
+> **言語:** [English](./EVAL_72H_GUIDE.md) | 日本語（本ドキュメント） | [简体中文](./EVAL_72H_GUIDE.zh-CN.md) · **関連リソース:** [公式サイト (JA)](https://longmemos.com/ja) | [技術レポート (Zenodo DOI)](https://doi.org/10.5281/zenodo.24623205) | [UAMP v0.2.0 仕様・SDK](https://github.com/LongmemOS/uamp-spec/releases/tag/v0.2.0)
 
 本ガイドは、外部の第三者評価者・情報システム部門（情シス）・SIパートナーの皆様が、`https://eval.longmemos.com` 上で自己完結型の公開検証フィクスチャ（`examples/fixtures/uamp_walkthrough_10q.json`）、外部 Python パッケージ依存なし、かつ厳格な **Stage-S / Stage-A / Stage-J の物理鍵分離** に基づく **10問エンドツーエンド実機検証** を再現するための実操マニュアルです。
 
@@ -248,3 +248,4 @@ curl -sS -X POST https://eval.longmemos.com/v2/memories/recall \
 - **自社固有データセットでのテストや `curl` / 独自クライアントからの呼び出しは可能ですか？** はい、可能です。同梱のフィクスチャスキーマに準拠した独自の JSON または JSONL ファイルを `--fixture <path>` で指定できるほか、`curl`、`sdks/` 配下のゼロ依存 Python / TypeScript SDK、または任意の HTTP クライアントから [`uamp-spec/openapi.yaml`](../uamp-spec/openapi.yaml) 準拠の全エンドポイントを直接呼び出せます。なお、既定のウォークスルーは合成サンプル `Project Horizon` を用いています。`--fixture <path>` で社内データや機密データを評価する場合は、上記 3 つのデータ送信先（**Stage-S** `eval.longmemos.com`、**Stage-A** `READER_BASE_URL`、**Stage-J** `JUDGE_BASE_URL`）すべてのコンプライアンス適合性を事前にご確認いただくか（環境変数により準拠エンドポイント・ローカルモデルへ切替可能）、**`eval@longmemos.com`** まで **NDA 締結下のオフライン・完全閉域バイナリ検証環境** をご申請ください。5 ベンチマーク・計 10,957 問の長期縦断評価スコアは [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks) をご参照ください。
 - **LLM API キー・生成回答・参照正解・判定スコアが `eval.longmemos.com` に送信されないことをどのように証明できますか？** Step 2〜5 の実行中に `tcpdump`、Wireshark、または送信プロキシ（`HTTPS_PROXY`）で通信監視を行ってください。`LMOS_EVAL_KEY` を含む通信は **Stage-S**（`eval.longmemos.com`）のみに送信され、**Stage-A**（`READER_API_KEY`、設問＋最大 20 件の検索結果抜粋・根拠 ID）と **Stage-J**（`JUDGE_API_KEY`、設問・生成回答・回答可能設問の参照正解）の通信は検証者が設定した `READER_BASE_URL` / `JUDGE_BASE_URL` ホストのみへ直接送信されることを確認できます。
 - **72時間経過後の検証データはどうなりますか？** 1時間ごとの定期パージタイマーおよび運用者による手動失効（`--purge`）により、期限切れテナントのサンドボックスディレクトリはディスク上から完全に消去されます（残存データ `0` バイト）。
+- **公式ドキュメント・技術レポート・仕様リポジトリ:** [LongMemOS 日本語公式サイト](https://longmemos.com/ja) · [技術レポート（Zenodo DOI: 10.5281/zenodo.24623205）](https://doi.org/10.5281/zenodo.24623205) · [UAMP v0.2.0 仕様・SDK リリース](https://github.com/LongmemOS/uamp-spec/releases/tag/v0.2.0)
