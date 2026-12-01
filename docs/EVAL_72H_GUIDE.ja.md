@@ -14,11 +14,16 @@
 
 LongMemOS は、決定論的な記憶の読み書き・検索処理（**Stage-S**）を、下流の LLM 回答生成（**Stage-A**）および LLM 判定評価（**Stage-J**）から物理的に完全分離しています。
 
-| ステージ | 実行場所 | 接続先エンドポイント | 使用クレデンシャル | ネットワーク・データ境界 |
+| ステージ | 実行場所 | 接続先エンドポイント | 使用クレデンシャル | 送信データ・分離境界 |
 | :--- | :--- | :--- | :--- | :--- |
-| **Stage-S**（記憶書き込み・検索・SHA-256 検証） | 東京隔離サンドボックス（`eval.longmemos.com`） | `https://eval.longmemos.com/v2/memories/*` | `LMOS_EVAL_KEY`（72時間限定・スコープ分離トークン） | 書き込み・インデックス経路で **書き込み時 LLM 呼び出し 0 回 / 埋め込みモデル 0 回**。コンテナは外部インターネットへの送信経路を持たず、72時間経過後または手動失効後にディスク上を `0` バイトへ完全消去します。 |
-| **Stage-A**（Reader 回答生成推論） | **検証者自身のローカル端末** | 検証者が指定する Reader LLM エンドポイント（`deepseek-v4.1-flash-1017` または互換 API） | `READER_API_KEY`（検証者自身の API キー） | **検証者端末の外へ一切送信されません。** 検索で取得した平文ターンをローカルで読み込み、検証者自身の Reader API へ直接接続します。 |
-| **Stage-J**（Judge スコアリング判定） | **検証者自身のローカル端末** | 検証者が指定する Judge LLM エンドポイント（`gpt-4o-2024-08-06`） | `JUDGE_API_KEY`（検証者自身の API キー） | **検証者端末の外へ一切送信されません。** Stage-A の生成回答と正解データをローカルで照合・採点します。 |
+| **Stage-S**（記憶書き込み・検索・SHA-256 検証） | 東京隔離サンドボックス（`eval.longmemos.com`） | `https://eval.longmemos.com/v2/memories/*` | `LMOS_EVAL_KEY`（72時間限定・スコープ分離トークン） | **送信先 1（`eval.longmemos.com` 東京検証ゲートウェイ）：** 投入された対話ターン、検索クエリ、および verify 用バイト範囲・ハッシュを受信します。書き込み・インデックス経路で **書き込み時 LLM 呼び出し 0 回 / 埋め込みモデル 0 回**。コンテナは外部インターネットへの送信経路を持たず、72時間経過後または手動失効後にディスク上を `0` バイトへ完全消去します。 |
+| **Stage-A**（Reader 回答生成推論） | **検証者端末 → `READER_BASE_URL`** | 検証者が設定した Reader エンドポイント（`READER_BASE_URL`。既定 `deepseek-v4.1-flash-1017`、環境変数で自社準拠エンドポイントやローカルモデルへ切替可） | `READER_API_KEY`（検証者自身の API キー） | **送信先 2（`READER_BASE_URL`）：** 検証者端末から直接接続し、**設問 ＋ 検索で取得された最大 20 件の平文抜粋および根拠 ID（`event_id`）** を送信します。**検証者の `READER_API_KEY`、生成回答、参照正解、および判定スコアは `eval.longmemos.com` へ一切送信されません。** |
+| **Stage-J**（Judge スコアリング判定） | **検証者端末 → `JUDGE_BASE_URL`** | 検証者が設定した Judge エンドポイント（`JUDGE_BASE_URL`。既定 `gpt-4o-2024-08-06`、環境変数で自社準拠エンドポイントやローカルモデルへ切替可） | `JUDGE_API_KEY`（検証者自身の API キー） | **送信先 3（`JUDGE_BASE_URL`）：** 検証者端末から直接接続し、**設問、Stage-A 生成回答、および回答可能設問の参照正解** を送信します。**検証者の `JUDGE_API_KEY`、生成回答、参照正解、および判定スコアは `eval.longmemos.com` へ一切送信されません。** |
+
+> **3 つの送信先と機密データ評価に関するご注意：**
+> - **明確な分離と 3 つのデータ送信先：** 検証者の **LLM API キー（`READER_API_KEY` / `JUDGE_API_KEY`）、生成回答、参照正解、および判定スコアは `eval.longmemos.com` へ一切送信されません**。一方、エンドツーエンド検証では次の 3 つの送信先が発生します：**Stage-S**（`eval.longmemos.com` 東京ゲートウェイ：対話ターン・検索クエリ等）、**Stage-A**（`READER_BASE_URL`：設問と最大 20 件の検索結果抜粋・根拠 ID）、**Stage-J**（`JUDGE_BASE_URL`：設問・生成回答・回答可能設問の参照正解）。
+> - **エンドポイント切替と既定の合成サンプル：** 既定の Reader / Judge エンドポイントは環境変数（`READER_BASE_URL` / `JUDGE_BASE_URL`）により検証者ご自身の準拠エンドポイントやローカル LLM へ変更可能です。既定の 10 問ウォークスルーでは合成フィクスチャ **`Project Horizon`**（`examples/fixtures/uamp_walkthrough_10q.json`）を使用しています。
+> - **機密データの取り扱い（`--fixture <path>`）：** `--fixture <path>` で社内データや機密データを投入される場合は、上記 3 つのデータ送信先すべてが貴社・貴機関のコンプライアンス要件を満たすことを事前にご確認いただくか、**`eval@longmemos.com`** までご連絡のうえ **NDA 締結下のオフライン・完全閉域（エアギャップ）バイナリ検証環境** をご申請ください。
 
 **コアのソースコードや生バイナリ配布なしでブラックボックス検証が成立する理由:**
 - 商用クローズドソースの検索エンジンコア（`6fe5dc92554adaad94128f44d566c826a95f0dedc332d929e6d3e09f3ab6baba`）は、`eval.longmemos.com` 背後の読み取り専用・隔離サンドボックス内で稼働しています。
@@ -74,7 +79,7 @@ $env:JUDGE_MODEL = "gpt-4o-2024-08-06"
 $env:JUDGE_API_KEY = "sk-***REDACTED***"
 ```
 
-*（OpenAI 互換の任意の `READER_BASE_URL` / `JUDGE_BASE_URL` エンドポイントを利用できます。スクリプトは API レスポンス内の `model` フィールドが指定した `READER_MODEL` / `JUDGE_MODEL` と一致するかを厳密に照合します。）*
+*（既定の `READER_BASE_URL` / `JUDGE_BASE_URL` はいずれも環境変数で自社準拠の OpenAI 互換エンドポイントまたはローカルモデルへ切り替え可能です。スクリプトは API レスポンス内の `model` フィールドが指定した `READER_MODEL` / `JUDGE_MODEL` と一致するかを厳密に照合します。）*
 
 ---
 
@@ -132,7 +137,7 @@ python examples/eval_10q_walkthrough.py --step recall-verify
 
 ### Step 4 — ゼロトラスト境界の実証：Stage-A ローカル Reader（`deepseek-v4.1-flash-1017`）
 
-検証スクリプトは Step 3 で暗号学的に検証済みの平文ターンをローカルで読み込み、**検証者自身の Reader API**（`READER_BASE_URL` ＋ `READER_API_KEY`、実応答モデル `deepseek-v4.1-flash-1017` を照合）を直接呼び出します。お客様の LLM API キーが `eval.longmemos.com` 側へ送信されることはありません。
+検証スクリプトは Step 3 で暗号学的に検証済みの平文ターンをローカルで読み込み、設問と最大 20 件の検索抜粋および根拠 ID（`event_id`）のみを **検証者指定の Reader エンドポイント**（`READER_BASE_URL` ＋ `READER_API_KEY`、実応答モデル `deepseek-v4.1-flash-1017` を照合）へ直接送信します。お客様の LLM API キー、生成回答、参照正解、および判定スコアは `eval.longmemos.com` 側へ一切送信されません：
 
 ```bash
 python examples/eval_10q_walkthrough.py --step reader
@@ -240,6 +245,6 @@ curl -sS -X POST https://eval.longmemos.com/v2/memories/recall \
 ## 6. 72 時間評価キーの発行申請・よくある質問（FAQ）
 
 - **72時間評価キーの申請方法:** ご所属機関・プロジェクト識別名およびご希望の評価実施時間帯（UTC）を記載のうえ、**`eval@longmemos.com`** までご連絡ください（日本語での申請・やり取りにも対応しています）。72時間有効な専用スコープ分離 `LMOS_EVAL_KEY`（規定上限：`50,000` イベント、`200 MiB` ストレージ、`20 QPS`、`top_k <= 100`）を発行いたします。詳細は [`LongmemOS/longmemos-benchmarks/VERIFICATION_REQUEST.ja.md`](https://github.com/LongmemOS/longmemos-benchmarks/blob/main/VERIFICATION_REQUEST.ja.md) もご覧ください。
-- **自社固有データセットでのテストや `curl` / 独自クライアントからの呼び出しは可能ですか？** はい、可能です。同梱のフィクスチャスキーマに準拠した独自の JSON または JSONL ファイルを `--fixture <path>` で指定してエンドツーエンド評価を実行できるほか、`curl`、`sdks/` 配下のゼロ依存 Python / TypeScript SDK、または任意の HTTP クライアントから [`uamp-spec/openapi.yaml`](../uamp-spec/openapi.yaml) 準拠の全エンドポイントを直接呼び出せます。5 ベンチマーク・計 10,957 問の長期縦断評価スコアは [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks) をご参照ください。
-- **自社の LLM API キーが `eval.longmemos.com` に送信されないことをどのように証明できますか？** Step 2〜5 の実行中に `tcpdump`、Wireshark、または送信プロキシ（`HTTPS_PROXY`）で通信監視を行ってください。`LMOS_EVAL_KEY` を含む通信は `eval.longmemos.com` のみに送信され、`READER_API_KEY` / `JUDGE_API_KEY` を含む通信は検証者が設定した LLM ホストのみへ直接送信されることを確認できます。
+- **自社固有データセットでのテストや `curl` / 独自クライアントからの呼び出しは可能ですか？** はい、可能です。同梱のフィクスチャスキーマに準拠した独自の JSON または JSONL ファイルを `--fixture <path>` で指定できるほか、`curl`、`sdks/` 配下のゼロ依存 Python / TypeScript SDK、または任意の HTTP クライアントから [`uamp-spec/openapi.yaml`](../uamp-spec/openapi.yaml) 準拠の全エンドポイントを直接呼び出せます。なお、既定のウォークスルーは合成サンプル `Project Horizon` を用いています。`--fixture <path>` で社内データや機密データを評価する場合は、上記 3 つのデータ送信先（**Stage-S** `eval.longmemos.com`、**Stage-A** `READER_BASE_URL`、**Stage-J** `JUDGE_BASE_URL`）すべてのコンプライアンス適合性を事前にご確認いただくか（環境変数により準拠エンドポイント・ローカルモデルへ切替可能）、**`eval@longmemos.com`** まで **NDA 締結下のオフライン・完全閉域バイナリ検証環境** をご申請ください。5 ベンチマーク・計 10,957 問の長期縦断評価スコアは [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks) をご参照ください。
+- **LLM API キー・生成回答・参照正解・判定スコアが `eval.longmemos.com` に送信されないことをどのように証明できますか？** Step 2〜5 の実行中に `tcpdump`、Wireshark、または送信プロキシ（`HTTPS_PROXY`）で通信監視を行ってください。`LMOS_EVAL_KEY` を含む通信は **Stage-S**（`eval.longmemos.com`）のみに送信され、**Stage-A**（`READER_API_KEY`、設問＋最大 20 件の検索結果抜粋・根拠 ID）と **Stage-J**（`JUDGE_API_KEY`、設問・生成回答・回答可能設問の参照正解）の通信は検証者が設定した `READER_BASE_URL` / `JUDGE_BASE_URL` ホストのみへ直接送信されることを確認できます。
 - **72時間経過後の検証データはどうなりますか？** 1時間ごとの定期パージタイマーおよび運用者による手動失効（`--purge`）により、期限切れテナントのサンドボックスディレクトリはディスク上から完全に消去されます（残存データ `0` バイト）。
