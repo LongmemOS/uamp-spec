@@ -22,7 +22,7 @@ Public protocol contract, zero-dependency Python & TypeScript SDKs, and Standard
 | [`sdks/typescript/`](./sdks/typescript/README.md) | Zero-dependency ESM/CommonJS TypeScript SDK (`@longmemos/uamp-client`) for Node 20+ using native `fetch` and `node:crypto`. |
 | [`lmos-mcp/`](./lmos-mcp/README.md) | Model Context Protocol (MCP JSON-RPC 2.0) tool schemas (`manifest.json`), configuration examples (`mcp-config.example.json`), and usage docs for `stdio` & `sse` transports. |
 | [`docs/EVAL_72H_GUIDE.md`](./docs/EVAL_72H_GUIDE.md) | End-to-end 72-hour black-box blind evaluation walkthrough ([日本語ガイド](./docs/EVAL_72H_GUIDE.ja.md) / [简体中文指南](./docs/EVAL_72H_GUIDE.zh-CN.md)) demonstrating Stage-S/A/J physical key isolation and SHA-256 verification. |
-| [`examples/eval_10q_walkthrough.py`](./examples/eval_10q_walkthrough.py) | Zero-dependency Python walkthrough runner paired with the self-contained 10-question protocol fixture [`examples/fixtures/uamp_walkthrough_10q.json`](./examples/fixtures/uamp_walkthrough_10q.json) (supports `--fixture <path>`). |
+| [`examples/eval_10q_walkthrough.py`](./examples/eval_10q_walkthrough.py) | Zero-dependency Python walkthrough runner paired with the synthetic `Project Horizon` 10-question protocol fixture [`examples/fixtures/uamp_walkthrough_10q.json`](./examples/fixtures/uamp_walkthrough_10q.json) (supports `--fixture <path>`; see the guide's 3-destination data boundary & confidential-fixture NDA air-gapped notice before using internal data). |
 
 ---
 

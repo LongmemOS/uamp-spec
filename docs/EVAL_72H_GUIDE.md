@@ -14,11 +14,16 @@ This guide walks an independent third-party evaluator through a complete, reprod
 
 LongMemOS separates deterministic memory storage & retrieval (**Stage-S**) from downstream LLM answer generation (**Stage-A**) and LLM judging (**Stage-J**):
 
-| Stage | Execution Location | Endpoint Called | Credential Used | Network / Data Boundary |
+| Stage | Execution Location | Endpoint Called | Credential Used | Data Sent & Isolation Boundary |
 | :--- | :--- | :--- | :--- | :--- |
-| **Stage-S** (Memory Ingest, Recall, SHA-256 Verify) | Remote Tokyo Sandbox (`eval.longmemos.com`) | `https://eval.longmemos.com/v2/memories/*` | `LMOS_EVAL_KEY` (`72h` scoped token) | **0 LLM calls / 0 embeddings** on write & index path; container has no outbound internet egress; expires & purges to `0` bytes after 72h or manual revocation. |
-| **Stage-A** (Reader Inference) | **Verifier's Local Machine** | Verifier's chosen Reader LLM endpoint (`deepseek-v4.1-flash-1017` or compatible) | `READER_API_KEY` (Verifier's own key) | **Never leaves the verifier's machine.** Reads plain-text recalled turns locally and calls the verifier's Reader API directly. |
-| **Stage-J** (Judge Scoring) | **Verifier's Local Machine** | Verifier's chosen Judge LLM endpoint (`gpt-4o-2024-08-06`) | `JUDGE_API_KEY` (Verifier's own key) | **Never leaves the verifier's machine.** Scores Stage-A hypotheses against ground truth locally. |
+| **Stage-S** (Memory Ingest, Recall, SHA-256 Verify) | Remote Tokyo Sandbox (`eval.longmemos.com`) | `https://eval.longmemos.com/v2/memories/*` | `LMOS_EVAL_KEY` (`72h` scoped token) | **Destination 1 (`eval.longmemos.com`):** Receives ingested dialogue turns, recall queries, and verify byte spans/hashes. **0 LLM calls / 0 embeddings** on write & index path; container has no outbound internet egress; expires & purges to `0` bytes after 72h or manual revocation. |
+| **Stage-A** (Reader Inference) | **Verifier's Machine -> `READER_BASE_URL`** | Verifier's configured Reader LLM endpoint (`READER_BASE_URL`, default `deepseek-v4.1-flash-1017` or switchable via env var to any compliant/local model) | `READER_API_KEY` (Verifier's own key) | **Destination 2 (`READER_BASE_URL`):** Called directly from the verifier's machine; sends the **question + up to 20 recalled plain-text excerpts and evidence IDs (`event_id`)**. **`READER_API_KEY`, generated answers, reference answers, and judge scores are never sent to `eval.longmemos.com`.** |
+| **Stage-J** (Judge Scoring) | **Verifier's Machine -> `JUDGE_BASE_URL`** | Verifier's configured Judge LLM endpoint (`JUDGE_BASE_URL`, default `gpt-4o-2024-08-06` or switchable via env var to any compliant/local model) | `JUDGE_API_KEY` (Verifier's own key) | **Destination 3 (`JUDGE_BASE_URL`):** Called directly from the verifier's machine; sends the **question, Stage-A generated answer, and reference answer (for answerable items)**. **`JUDGE_API_KEY`, generated answers, reference answers, and judge scores are never sent to `eval.longmemos.com`.** |
+
+> **Data Destinations & Confidential `--fixture` Warning:**
+> - **Explicit Three-Destination Routing:** Verifier LLM API keys (`READER_API_KEY` / `JUDGE_API_KEY`), generated answers, reference answers, and judge scores are **never** transmitted to `eval.longmemos.com`. All outbound data flows across three explicit destinations: **(1) Stage-S** (`eval.longmemos.com` Tokyo sandbox), **(2) Stage-A** (`READER_BASE_URL`: question + up to 20 recalled excerpts & evidence IDs), and **(3) Stage-J** (`JUDGE_BASE_URL`: question + generated answer + reference answer for answerable items).
+> - **Endpoint Override & Synthetic Default:** Both `READER_BASE_URL` and `JUDGE_BASE_URL` can be switched via environment variables to your own compliant enterprise endpoints or local models. The default walkthrough uses the synthetic fictional fixture **`Project Horizon`** (`examples/fixtures/uamp_walkthrough_10q.json`).
+> - **Confidential Data Policy (`--fixture <path>`):** If you pass internal or confidential data via `--fixture <path>`, confirm compliance across all three destinations (`Stage-S`, `Stage-A`, `Stage-J`) beforehand, or email **`eval@longmemos.com`** to request an **NDA offline air-gapped binary evaluation environment** (zero network egress).
 
 **Why no core source code or bare binary download is required for black-box verification:**
 - The commercial core engine (`6fe5dc92554adaad94128f44d566c826a95f0dedc332d929e6d3e09f3ab6baba`) runs in an isolated read-only sandbox behind `eval.longmemos.com`.
@@ -74,7 +79,7 @@ $env:JUDGE_MODEL = "gpt-4o-2024-08-06"
 $env:JUDGE_API_KEY = "sk-***REDACTED***"
 ```
 
-*(Any OpenAI-compatible `READER_BASE_URL` / `JUDGE_BASE_URL` endpoint works; the walkthrough verifies that the API response `model` field matches your requested `READER_MODEL` and `JUDGE_MODEL`.)*
+*(Both `READER_BASE_URL` and `JUDGE_BASE_URL` can be switched via environment variables to your own OpenAI-compatible enterprise-compliant endpoint or local model endpoint; the walkthrough verifies that the API response `model` field matches your requested `READER_MODEL` and `JUDGE_MODEL`.)*
 
 ---
 
@@ -132,7 +137,7 @@ python examples/eval_10q_walkthrough.py --step recall-verify
 
 ### Step 4 — Zero-Trust Boundary: Stage-A Local Reader (`deepseek-v4.1-flash-1017`)
 
-The walkthrough script reads the verified plain-text turns locally and calls **your** Reader API directly (`READER_BASE_URL` with `READER_API_KEY`, verified response model `deepseek-v4.1-flash-1017`). Your LLM key is never sent to `eval.longmemos.com`:
+The walkthrough script reads the verified plain-text turns locally and sends only the question plus up to 20 recalled excerpts and evidence IDs (`event_id`) directly to **your** configured Reader endpoint (`READER_BASE_URL` with `READER_API_KEY`, verified response model `deepseek-v4.1-flash-1017`). Your LLM keys, generated answers, reference answers, and judge scores are never sent to `eval.longmemos.com`:
 
 ```bash
 python examples/eval_10q_walkthrough.py --step reader
@@ -240,6 +245,6 @@ Observed response (`401 Unauthorized`):
 ## 6. Request a 72-Hour Evaluation Key & FAQ
 
 - **How to request a 72h key:** Email **`eval@longmemos.com`** with your organization/project identifier and preferred test window. You will receive a single scoped `LMOS_EVAL_KEY` valid for 72 hours (`50,000` events, `200 MiB`, `20 QPS`, `top_k <= 100`).
-- **Can I test my own private dataset or use `curl` / my own client?** Yes. Pass `--fixture <path>` with any custom JSON or JSONL file matching the bundled fixture schema to run an end-to-end evaluation on your own dataset, or call the endpoints directly with `curl`, the zero-dependency Python/TypeScript SDKs in `sdks/`, or your own HTTP client — every UAMP endpoint conforms strictly to [`uamp-spec/openapi.yaml`](../uamp-spec/openapi.yaml). For full 10,957-question longitudinal benchmark scores, see [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks).
-- **How can I prove my LLM API keys never reach `eval.longmemos.com`?** Run `tcpdump`, Wireshark, or an outbound HTTP proxy (`HTTPS_PROXY`) while executing Steps 2–5: traffic carrying `LMOS_EVAL_KEY` goes exclusively to `eval.longmemos.com`, while traffic carrying `READER_API_KEY` / `JUDGE_API_KEY` goes exclusively to your configured LLM host.
+- **Can I test my own private dataset or use `curl` / my own client?** Yes. Pass `--fixture <path>` with any custom JSON or JSONL file matching the bundled fixture schema, or call endpoints directly with `curl`, the zero-dependency Python/TypeScript SDKs in `sdks/`, or your own HTTP client (every UAMP endpoint conforms strictly to [`uamp-spec/openapi.yaml`](../uamp-spec/openapi.yaml)). Note that the default walkthrough uses the synthetic `Project Horizon` fixture; if passing internal or confidential data via `--fixture <path>`, confirm compliance across all three data destinations (**Stage-S** `eval.longmemos.com`, **Stage-A** `READER_BASE_URL`, **Stage-J** `JUDGE_BASE_URL`) first — switching `READER_BASE_URL` / `JUDGE_BASE_URL` to your compliant or local model endpoints as needed — or email **`eval@longmemos.com`** for an **NDA offline air-gapped binary evaluation environment**. For full 10,957-question longitudinal benchmark scores, see [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks).
+- **How can I prove my LLM API keys, generated answers, reference answers, and judge scores never reach `eval.longmemos.com`?** Run `tcpdump`, Wireshark, or an outbound HTTP proxy (`HTTPS_PROXY`) while executing Steps 2–5: traffic carrying `LMOS_EVAL_KEY` goes exclusively to **Stage-S** (`eval.longmemos.com`), while **Stage-A** (`READER_API_KEY`, question + up to 20 recalled excerpts & evidence IDs) and **Stage-J** (`JUDGE_API_KEY`, question + generated answer + reference answer for answerable items) go exclusively to your configured `READER_BASE_URL` / `JUDGE_BASE_URL` hosts.
 - **What happens to my ingested data after 72 hours?** An hourly purge timer and manual revocation (`--purge`) permanently shred expired tenant sandboxes on disk (`0` residual bytes).
