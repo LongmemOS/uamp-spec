@@ -105,14 +105,16 @@ See [`lmos-mcp/README.md`](./lmos-mcp/README.md) and [`lmos-mcp/mcp-config.examp
 
 ---
 
-## Reference Benchmarks & Evaluation
+## Reference Benchmarks, Pinned Releases & Documentation
 
-- **Website:** <https://longmemos.com>
-- **5-Benchmark / 10,957-Question Public Audit Kit:** [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks)
+- **Website (Independent Dual Main-Sites):** <https://longmemos.com> ([JA](https://longmemos.com/ja)) | ZeroOS Control Plane: <https://zeroosai.com> ([JA](https://zeroosai.com/ja))
+- **Pinned UAMP v0.2.0 Release:** <https://github.com/LongmemOS/uamp-spec/releases/tag/v0.2.0>
+- **5-Benchmark / 10,957-Question First-Party Public Audit Kit (Pinned Release `v2.0.5-audit-20261127`):** [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks) ([Release Tag](https://github.com/LongmemOS/longmemos-benchmarks/releases/tag/v2.0.5-audit-20261127))
+- **Scenario-Routed Architecture Guides:** [UTF-8 Byte-Offset & SHA-256 Provenance (JA)](https://longmemos.com/ja/byte-offset-sha256-evidence-chain-onprem-llm-memory-20261202) | [LoCoMo Cat 5 Abstention & LongMemEval-M Audit (EN)](https://longmemos.com/adversarial-abstention-byte-span-provenance-agentic-memory-os-20261202)
 - **Release Notes (EN / JA):** [`RELEASE_NOTES_v0.2.0.md`](./RELEASE_NOTES_v0.2.0.md)
 - **72-Hour Walkthrough Guide (EN / 日本語 / 中文):** [`docs/EVAL_72H_GUIDE.md`](./docs/EVAL_72H_GUIDE.md) | [`docs/EVAL_72H_GUIDE.ja.md`](./docs/EVAL_72H_GUIDE.ja.md) | [`docs/EVAL_72H_GUIDE.zh-CN.md`](./docs/EVAL_72H_GUIDE.zh-CN.md)
-- **72-Hour Black-Box Blind Evaluation Gateway:** The core retrieval engine (`mb-server`, SHA-256: `6fe5dc92554adaad94128f44d566c826a95f0dedc332d929e6d3e09f3ab6baba`) is commercial closed-source software (no source-level reproducible build or raw binary direct download is provided). Third-party evaluators, academic reviewers, and enterprise teams may run private blind test sets through our 72-hour isolated **UAMP v0.2.0** sandbox gateway (or schedule an NDA air-gapped on-site blind evaluation) — see [`VERIFICATION_REQUEST.md`](https://github.com/LongmemOS/longmemos-benchmarks/blob/main/VERIFICATION_REQUEST.md) | [`VERIFICATION_REQUEST.ja.md`](https://github.com/LongmemOS/longmemos-benchmarks/blob/main/VERIFICATION_REQUEST.ja.md).
-- **Evaluation Key & Protocol Inquiries:** `eval@longmemos.com`
+- **72-Hour Black-Box Blind Evaluation Gateway:** The core retrieval engine (`LongMemOS Core`, SHA-256: `6fe5dc92554adaad94128f44d566c826a95f0dedc332d929e6d3e09f3ab6baba`) is commercial closed-source software (no source-level reproducible build or raw binary direct download is provided). Third-party evaluators, academic reviewers, and enterprise teams may run private blind test sets through our 72-hour isolated **UAMP v0.2.0** sandbox gateway (or schedule an NDA air-gapped on-site blind evaluation) — see [`VERIFICATION_REQUEST.md`](https://github.com/LongmemOS/longmemos-benchmarks/blob/main/VERIFICATION_REQUEST.md) | [`VERIFICATION_REQUEST.ja.md`](https://github.com/LongmemOS/longmemos-benchmarks/blob/main/VERIFICATION_REQUEST.ja.md).
+- **Evaluation Key & Protocol Inquiries:** `eval@longmemos.com` (or <https://longmemos.com/#inquiryForm> / <https://longmemos.com/ja#inquiryForm>)
 
 > **Proprietary Commercial Software & Verification Boundary**
 > - **Closed-Source Core**: LongMemOS Core (`mb-server`) is proprietary commercial software. Only the UAMP protocol/thin SDKs (`uamp-spec`) and the first-party public audit kit (`longmemos-benchmarks`) are published publicly. We do **not** publish core source code, reproducible builds, bare downloadable binaries, or proprietary runtime internals (including internal retrieval pagination, candidate-budget windows, and context-packing parameters).
