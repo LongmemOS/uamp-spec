@@ -38,6 +38,62 @@ Public protocol contract, zero-dependency Python & TypeScript SDKs, and Standard
 
 ## Quickstart
 
+### 30-Second Live Sandbox (https://sandbox.longmemos.com)
+
+Verify the **LongMemOS sandbox core (zero write-time generative LLM, zero embedded models; commercial engine closed-source)** over **UAMP v0.2.0** in 30 seconds:
+
+1. Open <https://sandbox.longmemos.com>, complete **Cloudflare Turnstile**, and sign in via **GitHub OAuth** (`read:user` only, account age >= 7 days) to receive a one-time API key locked to `org:sandbox/user:<uid>` (`2 QPS`, max concurrency `2`, `300 req/day`, `top_k <= 10`, `8 KiB` max payload, `1,000 events / 10 MiB` cap, `14-day` inactivity shred, `0` artificial sleep; check usage via `GET /v2/usage`).
+2. Minimal `curl` write + recall:
+
+```bash
+export LMOS_SANDBOX_KEY="<YOUR_SANDBOX_KEY>"
+export LMOS_SCOPE="org:sandbox/user:<UID>"
+
+curl -sS -X POST "https://sandbox.longmemos.com/v2/memories/ingest" \
+  -H "Authorization: Bearer $LMOS_SANDBOX_KEY" \
+  -H "Content-Type: application/json" \
+  -H "X-LMOS-Consistency: strong" \
+  -H "Idempotency-Key: quickstart-turn-001" \
+  -d "{\"write_scope\":\"$LMOS_SCOPE\",\"classification\":\"internal\",\"raw_payload\":\"Policy v2: Maintenance window moved to Sunday 03:00 UTC.\"}"
+
+curl -sS -X POST "https://sandbox.longmemos.com/v2/memories/recall" \
+  -H "Authorization: Bearer $LMOS_SANDBOX_KEY" \
+  -H "Content-Type: application/json" \
+  -d "{\"query\":\"maintenance window\",\"read_scopes\":[\"$LMOS_SCOPE\"],\"top_k\":5}"
+```
+
+3. Zero-dependency Python 3 (`ingest` -> `recall` -> UTF-8 SHA-256 `verify`):
+
+```python
+import hashlib, json, os, urllib.request
+
+BASE = "https://sandbox.longmemos.com"
+KEY = os.environ["LMOS_SANDBOX_KEY"]
+SCOPE = os.environ["LMOS_SCOPE"]
+TEXT = "Policy v2: Maintenance window moved to Sunday 03:00 UTC."
+
+def call(path, payload, extra_headers=None):
+    headers = {"Authorization": f"Bearer {KEY}", "Content-Type": "application/json", **(extra_headers or {})}
+    req = urllib.request.Request(f"{BASE}{path}", data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+ing = call("/v2/memories/ingest", {"write_scope": SCOPE, "classification": "internal", "raw_payload": TEXT},
+           {"X-LMOS-Consistency": "strong", "Idempotency-Key": "py-verify-001"})
+assert ing["payload_sha256"] == hashlib.sha256(TEXT.encode("utf-8")).hexdigest()
+
+rec = call("/v2/memories/recall", {"query": "maintenance window", "read_scopes": [SCOPE], "top_k": 5})
+item = rec["items"][0]
+ver = call("/v2/memories/verify", {
+    "event_id": item["event_id"],
+    "expected_sha256": item["sha256_digest"],
+    "utf8_byte_span": item["utf8_byte_span"],
+})
+assert ver["verified"] is True
+assert ver["recomputed_sha256"] == hashlib.sha256(ver["raw_span_text"].encode("utf-8")).hexdigest()
+print("VERIFIED:", item["event_id"], ver["recomputed_sha256"])
+```
+
 ### Python SDK
 
 ```bash
