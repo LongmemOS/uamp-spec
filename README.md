@@ -1,4 +1,4 @@
-# LongMemOS Unified Agent Memory Protocol (UAMP) — v0.2 Public Specification & SDKs
+# LongMemOS Universal Auditable Memory Protocol (UAMP) — v0.2 Public Specification & SDKs
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg](./LICENSE)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0-green.svg)](./uamp-spec/openapi.yaml)

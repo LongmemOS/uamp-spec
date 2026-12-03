@@ -3,7 +3,7 @@ info:
   title: LongMemOS UAMP Data Plane API
   version: 0.2.0
   description: >
-    Unified Agent Memory Protocol (UAMP) v0.2 data-plane contract for LongMemOS v2.1.
+    Universal Auditable Memory Protocol (UAMP) v0.2 data-plane contract for LongMemOS v2.1.
     Agent runtimes and adapters connect directly to the LongMemOS UAMP server /v2/memories/* endpoints.
     All error responses use RFC 7807 Problem Details with deterministic error_code values.
 servers:
