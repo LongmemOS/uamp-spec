@@ -1,12 +1,14 @@
 # LongMemOS Universal Auditable Memory Protocol (UAMP) — v0.2 Public Specification & SDKs
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg](./LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](./LICENSE)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0-green.svg)](./uamp-spec/openapi.yaml)
 [![Zero External Dependencies](https://img.shields.io/badge/Dependencies-Zero-brightgreen.svg)](#sdks)
+[![arXiv](https://img.shields.io/badge/arXiv-2612.04831-b31b1b.svg)](https://arxiv.org/abs/2612.04831)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24623205.svg)](https://doi.org/10.5281/zenodo.24623205)
 
 Public protocol contract, zero-dependency Python & TypeScript SDKs, and Standard Model Context Protocol (MCP) adapter metadata for **LongMemOS UAMP v0.2**.
 
-**Technical Report:** [LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents (Zenodo DOI: 10.5281/zenodo.24623205)](https://doi.org/10.5281/zenodo.24623205)
+**Technical Report:** *LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents* — [`arXiv:2612.04831`](https://arxiv.org/abs/2612.04831) ([PDF](https://arxiv.org/pdf/2612.04831) · DOI: [`10.48550/arXiv.2612.04831`](https://doi.org/10.48550/arXiv.2612.04831)) | [Zenodo Mirror (`10.5281/zenodo.24623205`)](https://doi.org/10.5281/zenodo.24623205)
 
 **72-Hour Black-Box Blind Eval Walkthrough (10-Question Self-Contained Fixture):** [English Guide](./docs/EVAL_72H_GUIDE.md) | [日本語ガイド](./docs/EVAL_72H_GUIDE.ja.md) | [简体中文实操指南](./docs/EVAL_72H_GUIDE.zh-CN.md)
 
@@ -163,6 +165,7 @@ See [`lmos-mcp/README.md`](./lmos-mcp/README.md) and [`lmos-mcp/mcp-config.examp
 
 ## Reference Benchmarks, Pinned Releases & Documentation
 
+- **arXiv Technical Preprint (`cs.AI`):** <https://arxiv.org/abs/2612.04831> ([PDF](https://arxiv.org/pdf/2612.04831) · DOI: <https://doi.org/10.48550/arXiv.2612.04831>)
 - **Website (Independent Dual Main-Sites):** <https://longmemos.com> ([JA](https://longmemos.com/ja)) | ZeroOS Control Plane: <https://zeroosai.com> ([JA](https://zeroosai.com/ja))
 - **Pinned UAMP v0.2.0 Release:** <https://github.com/LongmemOS/uamp-spec/releases/tag/v0.2.0>
 - **5-Benchmark / 10,957-Question First-Party Public Audit Kit (Pinned Release `v2.0.5-audit-20261127`):** [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks) ([Release Tag](https://github.com/LongmemOS/longmemos-benchmarks/releases/tag/v2.0.5-audit-20261127))
@@ -175,7 +178,32 @@ See [`lmos-mcp/README.md`](./lmos-mcp/README.md) and [`lmos-mcp/mcp-config.examp
 > **Proprietary Commercial Software & Verification Boundary**
 > - **Closed-Source Core**: LongMemOS Core (`mb-server`) is proprietary commercial software. Only the UAMP protocol/thin SDKs (`uamp-spec`) and the first-party public audit kit (`longmemos-benchmarks`) are published publicly. We do **not** publish core source code, reproducible builds, bare downloadable binaries, or proprietary runtime internals (including internal retrieval pagination, candidate-budget windows, and context-packing parameters).
 > - **Write vs. Read Scope**: Our zero-LLM / zero-learned-embedding / zero-network claim applies strictly to the deterministic write and local indexing path. Downstream Reader LLM inference, optional asynchronous consolidation, and host infrastructure are separate from the deterministic write path.
-> - **Independent Verification Path**: [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks) is a verifiable **first-party public audit kit** (not a third-party audit), and the linked Zenodo DOI (`10.5281/zenodo.24623205`) is a technical preprint (not peer-reviewed). Third-party evaluators, benchmark maintainers, or enterprise teams wishing to independently measure end-to-end token usage, latency, memory footprint, and blind-set recall may request access to our **72-hour isolated black-box gateway** (`eval@longmemos.com`, via `uamp-spec v0.2.0`) or schedule an NDA air-gapped live evaluation.
+> - **Independent Verification Path**: [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks) is a verifiable **first-party public audit kit** (not a third-party audit), and both [`arXiv:2612.04831`](https://arxiv.org/abs/2612.04831) (`https://doi.org/10.48550/arXiv.2612.04831`) and the linked Zenodo DOI (`10.5281/zenodo.24623205`) are technical preprints (not peer-reviewed). Third-party evaluators, benchmark maintainers, or enterprise teams wishing to independently measure end-to-end token usage, latency, memory footprint, and blind-set recall may request access to our **72-hour isolated black-box gateway** (`eval@longmemos.com`, via `uamp-spec v0.2.0`) or schedule an NDA air-gapped live evaluation.
+
+## Citation
+
+```bibtex
+@misc{wang2026longmemos,
+      title={LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents},
+      author={Yi Wang},
+      year={2026},
+      eprint={2612.04831},
+      archivePrefix={arXiv},
+      primaryClass={cs.AI},
+      doi={10.48550/arXiv.2612.04831},
+      url={https://arxiv.org/abs/2612.04831}
+}
+
+@misc{wang2026longmemos_report,
+  author    = {Wang, Yi},
+  title     = {{LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents}},
+  year      = {2026},
+  month     = nov,
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.24623205},
+  url       = {https://doi.org/10.5281/zenodo.24623205}
+}
+```
 
 ## License
 
