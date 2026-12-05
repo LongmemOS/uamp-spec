@@ -163,6 +163,39 @@ See [`lmos-mcp/README.md`](./lmos-mcp/README.md) and [`lmos-mcp/mcp-config.examp
 
 ---
 
+## Stability Roadmap, SemVer 2.0 & Zero Application Lock-In
+
+UAMP is designed to decouple **application and agent orchestration code** from any single memory backend. To give enterprise teams and system integrators predictable long-term contracts, UAMP follows a three-stage stabilization schedule and explicit architectural boundaries.
+
+### 1. Three-Stage Specification Roadmap
+
+| Version | Target Window | Scope & Compatibility |
+| :--- | :--- | :--- |
+| **`v0.2.x`** *(Current)* | Live | Stable 8-tool core data-plane contract (`ingest` / `recall` / `verify` / versioning primitives) with Python and TypeScript SDKs. |
+| **`v0.3`** | Mid–Late Dec 2026 *(alongside LongMemOS `v2.2 GA`)* | Strictly backward-compatible additive extension adding opt-in (default-off) L2 read-only audit/evidence primitives and a 13-tool MCP contract. **100% backward-compatible** with `v0.2.x` core data-plane tools. |
+| **`v1.0 GA`** | Jan 2027 | Formal specification freeze following initial production deployments and third-party blind evaluation feedback. |
+
+### 2. SemVer 2.0 & Deprecation Policy (Post-`v1.0`)
+
+Once `v1.0 GA` is frozen:
+- **Zero Breaking Changes in `1.x`:** Within the same major version (`1.x`), changes are strictly restricted to backward-compatible additive fields and optional capabilities.
+- **Advance Deprecation Window:** Any deprecated field or capability will be announced at least **2 minor versions (or >= 6 months)** ahead of removal, with a full compatibility transition period.
+
+### 3. Reference Adapter & Multi-Backend Verification (Planned Late Dec 2026 – Mid Jan 2027)
+
+To verify protocol neutrality and streamline local CI integration without depending on any commercial engine, we plan to publish a minimal open-source **Reference Forwarding Adapter** directly in this repository:
+- **Scope:** `<= 200` lines of code built on standard SQLite FTS5.
+- **Purpose:** Local CI integration testing and demonstrating that UAMP-compliant application code can switch backends without rewriting orchestration logic.
+- **Explicit Non-Production Notice:** Intended strictly as a minimal protocol conformance reference (not a production retrieval engine and sharing zero code or algorithms with any commercial binary).
+
+### 4. Architectural Boundary: Interface Portability vs. Anti-Exfiltration
+
+UAMP intentionally separates **application-layer portability** from **bulk data exfiltration**:
+- **No Code Lock-In:** Your agents and business workflows talk only to standard UAMP interfaces, so swapping the underlying memory engine requires changing configuration rather than rewriting application logic.
+- **Security-First Offboarding:** Commercial regulated backends (such as LongMemOS) intentionally omit bulk plaintext export APIs to prevent credential-compromise exfiltration. In enterprise deployments, the memory engine is an audit/recall substrate rather than the upstream system of record; offboarding is handled via cryptographic key destruction (Sub-DEK crypto-shredding), while backend migration re-ingests directly from the customer's authoritative upstream systems (ERP, CRM, ticketing, or document archives).
+
+---
+
 ## Reference Benchmarks, Pinned Releases & Documentation
 
 - **arXiv Technical Preprint (`cs.AI`):** <https://arxiv.org/abs/2612.04831> ([PDF](https://arxiv.org/pdf/2612.04831) · DOI: <https://doi.org/10.48550/arXiv.2612.04831>)
