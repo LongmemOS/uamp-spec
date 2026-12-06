@@ -172,7 +172,7 @@ UAMP decouples **application and agent orchestration code** from any single memo
 | Version | Target Window | Scope & Compatibility |
 | :--- | :--- | :--- |
 | **`v0.2.x`** *(Current)* | Live | Stable 8-tool core data-plane contract (`ingest` / `recall` / `verify` / versioning primitives) with Python and TypeScript SDKs. |
-| **`v0.3`** | Mid–Late Dec 2026 *(alongside LongMemOS `v2.2 GA`)* | Strictly backward-compatible additive extension adding opt-in (default-off) L2 read-only audit/evidence primitives and a 13-tool MCP contract. **100% backward-compatible** with `v0.2.x` core data-plane tools. |
+| **`v0.3`** | Mid–Late Dec 2026 *(alongside LongMemOS `v2.2 GA`)* | Strictly backward-compatible additive extension adding opt-in (default-off) read-only verification primitives and a 13-tool MCP contract. **100% backward-compatible** with `v0.2.x` core data-plane tools. |
 | **`v1.0 GA`** | Jan 2027 | Formal specification freeze following initial production deployments and third-party blind evaluation feedback. |
 
 ### 2. SemVer 2.0 & Deprecation Policy (Post-`v1.0`)
