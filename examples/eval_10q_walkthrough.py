@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Standalone 10-question end-to-end UAMP v0.2.0 walkthrough for eval.longmemos.com.
+Ten-question walkthrough for the legacy UAMP v0.2.0 evaluation gateway.
 
-Demonstrates strict physical separation of Stage-S (remote zero-LLM memory gateway),
-Stage-A (verifier-local Reader LLM), and Stage-J (verifier-local Judge LLM).
+Configure the memory gateway, reader and judge separately. Only use approved
+endpoints. The reader and judge may send data off-device and incur charges.
 Uses ONLY the Python 3.9+ standard library (zero external pip dependencies).
 """
 from __future__ import annotations
@@ -15,6 +15,7 @@ import http.client
 import json
 import os
 import re
+import secrets
 import socket
 import ssl
 import sys
@@ -274,7 +275,9 @@ def require_env(name: str) -> str:
 
 def run_health(base_url: str, audit_path: Path | None) -> None:
     parsed = urllib.parse.urlparse(base_url)
-    host = parsed.hostname or "eval.longmemos.com"
+    host = parsed.hostname
+    if not host:
+        raise ValueError("Missing evaluation host")
     port = parsed.port or (443 if parsed.scheme == "https" else 80)
 
     tls_info: dict[str, Any] = {}
@@ -640,10 +643,10 @@ def run_reader(
     if not questions or "retrieved_items" not in questions[0]:
         raise RuntimeError(f"No recalled evidence in state file ({state_path}); run --step recall-verify first.")
 
-    print("Zero-Trust Outbound Routing Boundary:")
+    print("Configured destinations:")
     print(f"  Stage-S endpoint        -> {base_url} (Eval Key ONLY)")
-    print(f"  Stage-A Reader endpoint -> {reader_url} (Verifier's Own Key, NEVER sent to {urllib.parse.urlparse(base_url).netloc})")
-    print(f"  Reader Model            -> {reader_model} (local-to-LLM direct call)\n")
+    print(f"  Stage-A Reader endpoint -> {reader_url}")
+    print(f"  Reader Model            -> {reader_model}\n")
 
     sys_prompt = (
         "You are a factual QA assistant answering questions strictly from retrieved dialogue sessions. "
@@ -665,7 +668,8 @@ def run_reader(
             for i, it in enumerate(q["retrieved_items"][:20])
         ]
         user_prompt = (
-            "Retrieved conversation excerpts:\n\n"
+            "Retrieved conversation excerpts:"
+            + "\n\n"
             + "\n\n---\n\n".join(context_blocks)
             + f"\n\nQuestion: {q['question']}\nAnswer concisely:"
         )
@@ -678,7 +682,7 @@ def run_reader(
         total_ct += ct
         reader_usd += cost
         if prior_judge_usd + reader_usd > max_usd:
-            raise RuntimeError(f"Hard cost cap exceeded: ${prior_judge_usd + reader_usd:.4f} > ${max_usd:.2f}")
+            raise RuntimeError(f"Estimated cost threshold exceeded: ${prior_judge_usd + reader_usd:.4f} > ${max_usd:.2f}")
 
         q["reader_model"] = resolved_model
         q["hypothesis"] = answer
@@ -703,7 +707,7 @@ def run_reader(
 
     print(
         f"\nStage-A Reader complete: 10/10 answered | model={','.join(sorted(resolved_models))} | "
-        f"tokens={total_pt}+{total_ct} | est_cost=${reader_usd:.5f} (hard cap ${max_usd:.2f})"
+        f"tokens={total_pt}+{total_ct} | est_cost=${reader_usd:.5f} (threshold ${max_usd:.2f})"
     )
 
     update_audit(
@@ -763,7 +767,7 @@ def run_judge(
     if not questions or "hypothesis" not in questions[0]:
         raise RuntimeError(f"No reader hypotheses in state file ({state_path}); run --step reader first.")
 
-    print(f"Stage-J Local Judge -> {judge_url} (model={judge_model}, Verifier's Own Key)\n")
+    print(f"Stage-J Judge -> {judge_url} (model={judge_model}, Verifier's Own Key)\n")
     total_pt = 0
     total_ct = 0
     judge_usd = 0.0
@@ -800,7 +804,7 @@ def run_judge(
         total_ct += ct
         judge_usd += cost
         if prior_usd + judge_usd > max_usd:
-            raise RuntimeError(f"Hard cost cap exceeded: ${prior_usd + judge_usd:.4f} > ${max_usd:.2f}")
+            raise RuntimeError(f"Estimated cost threshold exceeded: ${prior_usd + judge_usd:.4f} > ${max_usd:.2f}")
 
         q["judge_model"] = resolved_model
         q["judge_verdict"] = label
@@ -837,7 +841,7 @@ def run_judge(
         f"Stage-J Judge  ({','.join(sorted(resolved_models))}): "
         f"{total_pt}+{total_ct} tok (${judge_usd:.5f})"
     )
-    print(f"Combined Local LLM Cost: ${total_cost:.5f} / ${max_usd:.2f} cap")
+    print(f"Estimated combined model cost: ${total_cost:.5f} / ${max_usd:.2f} threshold")
 
     state["questions"] = questions
     state["judge_summary"] = {
@@ -925,11 +929,11 @@ def run_exception_checks(base_url: str, state_path: Path, audit_path: Path | Non
     assert st_missing == 401, f"Missing auth expected 401, got {st_missing}"
     results["missing_auth_401"] = {"status": st_missing, "body": body_missing}
 
-    # 1b) Invalid Bearer token -> 401
+    # 1b) A fresh unissued credential must fail authentication.
     st_bad, body_bad, _ = http_json(
         "POST",
         f"{base_url}/v2/memories/recall",
-        headers={"Authorization": "Bearer invalid_probe_token_401"},
+        headers={"Authorization": f"Bearer {secrets.token_urlsafe(24)}"},
         payload={"query": "probe", "read_scopes": [scope], "top_k": 1},
     )
     assert st_bad == 401, f"Invalid auth expected 401, got {st_bad}"
@@ -943,10 +947,10 @@ def run_exception_checks(base_url: str, state_path: Path, audit_path: Path | Non
         "X-LMOS-Consistency": "strong",
         "X-LMOS-Runtime": "custom",
     }
-    p1 = {"write_scope": scope, "raw_payload": f"Idempotency probe {idem}", "classification": "internal"}
-    st_i1, b_i1, _ = http_json("POST", f"{base_url}/v2/memories/ingest", headers=hdrs, payload=p1)
+    probe_payload = {"write_scope": scope, "raw_payload": f"Idempotency probe {idem}", "classification": "internal"}
+    st_i1, b_i1, _ = http_json("POST", f"{base_url}/v2/memories/ingest", headers=hdrs, payload=probe_payload)
     assert st_i1 in (200, 201)
-    st_i2, b_i2, _ = http_json("POST", f"{base_url}/v2/memories/ingest", headers=hdrs, payload=p1)
+    st_i2, b_i2, _ = http_json("POST", f"{base_url}/v2/memories/ingest", headers=hdrs, payload=probe_payload)
     assert st_i2 == 200 and b_i2.get("idempotency_replayed") is True
     p_conflict = {"write_scope": scope, "raw_payload": f"Idempotency probe {idem} MUTATED", "classification": "internal"}
     st_409, b_409, _ = http_json("POST", f"{base_url}/v2/memories/ingest", headers=hdrs, payload=p_conflict)
@@ -964,7 +968,7 @@ def run_exception_checks(base_url: str, state_path: Path, audit_path: Path | Non
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="UAMP v0.2.0 10-question S/A/J walkthrough")
-    ap.add_argument("--url", default="https://eval.longmemos.com")
+    ap.add_argument("--url", default=os.environ.get("LMOS_EVAL_URL"))
     ap.add_argument(
         "--step",
         choices=["health", "ingest", "recall-verify", "reader", "judge", "check-revoked", "exception-checks", "all"],
@@ -975,14 +979,25 @@ def main() -> int:
     ap.add_argument("--audit-out", type=Path, default=None)
     ap.add_argument(
         "--reader-url",
-        default=os.environ.get("READER_BASE_URL", "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"),
+        default=os.environ.get("READER_BASE_URL"),
     )
     ap.add_argument("--reader-model", default=os.environ.get("READER_MODEL", "deepseek-v4.1-flash-1017"))
-    ap.add_argument("--judge-url", default=os.environ.get("JUDGE_BASE_URL", "https://aihubmix.com/v1"))
+    ap.add_argument("--judge-url", default=os.environ.get("JUDGE_BASE_URL"))
     ap.add_argument("--judge-model", default=os.environ.get("JUDGE_MODEL", "gpt-4o-2024-08-06"))
     ap.add_argument("--max-usd", type=float, default=0.50)
     args = ap.parse_args()
 
+    # Check the required destinations before sending even the first request.
+    destinations = [("--url or LMOS_EVAL_URL", args.url)]
+    if args.step in ("reader", "all"):
+        destinations.append(("--reader-url or READER_BASE_URL", args.reader_url))
+    if args.step in ("judge", "all"):
+        destinations.append(("--judge-url or JUDGE_BASE_URL", args.judge_url))
+    for option, value in destinations:
+        endpoint = urllib.parse.urlsplit(value or "")
+        if (endpoint.scheme not in ("https", "http") or not endpoint.hostname
+                or endpoint.username is not None or endpoint.query or endpoint.fragment):
+            ap.error(f"Set {option} to an approved service address without credentials or query")
     base_url = args.url.rstrip("/")
     if args.step in ("health", "all"):
         run_health(base_url, args.audit_out)

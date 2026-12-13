@@ -1,89 +1,510 @@
 {
   "name": "lmos-mcp",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "protocolVersion": "2024-11-05",
-  "description": "LongMemOS UAMP v0.2 Standard Model Context Protocol (MCP) Adapter supporting stdio and HTTP/SSE transports.",
-  "transports": ["stdio", "sse"],
-  "uampContract": "../uamp-spec/openapi.yaml",
+  "description": "UAMP 1.0.0 adapter contract for scoped memory and evidence.",
+  "transports": [
+    "stdio",
+    "sse"
+  ],
+  "uampContract": "../spec/openapi.uamp-v1.0.yaml",
   "tools": [
     {
-      "name": "memory_recall",
-      "description": "Recall grounded memory items using UAMP v0.2 Read-Merge scope pre-filtering.",
-      "endpoint": "POST /v2/memories/recall",
+      "name": "memory_ingest",
+      "description": "Commit a scoped event or replay a receipt via POST /v2/memories/ingest",
       "inputSchema": {
         "type": "object",
-        "required": ["query"],
-        "additionalProperties": false,
-        "properties": {
-          "query": { "type": "string", "minLength": 1 },
-          "read_scopes": { "type": "array", "items": { "type": "string" } },
-          "max_classification": {
-            "type": "string",
-            "enum": ["public", "internal", "confidential", "restricted"]
+        "required": [
+          "write_scope"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "content"
+            ]
           },
-          "top_k": { "type": "integer", "minimum": 1, "maximum": 500 },
-          "as_of": { "type": "string", "format": "date-time" },
-          "include_superseded": { "type": "boolean" }
+          {
+            "required": [
+              "raw_payload"
+            ]
+          }
+        ],
+        "properties": {
+          "write_scope": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Canonical scope URI. Requested scopes can only narrow authenticated grants.",
+            "examples": [
+              "org:acme/dept:ops"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1
+          },
+          "raw_payload": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Alias of content. If both are supplied their UTF-8 bytes must match."
+          },
+          "supersedes_event_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identify the predecessor in this scope. A future replacement must not hide it early. The old version does not revive when its successor expires."
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "effective_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-5][0-9]([.][0-9]{1,9})?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+            "description": "Inclusive validity start. Defaults to commit-time clock.",
+            "examples": [
+              "2026-01-01T00:00:00.000100Z"
+            ]
+          },
+          "valid_from_utc": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-5][0-9]([.][0-9]{1,9})?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+            "description": "Inclusive validity start. Defaults to commit-time clock.",
+            "examples": [
+              "2026-01-01T00:00:00.000100Z"
+            ]
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-5][0-9]([.][0-9]{1,9})?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+            "description": "Inclusive validity start. Defaults to commit-time clock.",
+            "examples": [
+              "2026-01-01T00:00:00.000100Z"
+            ]
+          },
+          "effective_at_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": -62135596800000,
+            "maximum": 253402300799999,
+            "description": "Inclusive validity start. Defaults to commit-time clock."
+          },
+          "valid_from_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": -62135596800000,
+            "maximum": 253402300799999,
+            "description": "Inclusive validity start. Defaults to commit-time clock."
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-5][0-9]([.][0-9]{1,9})?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+            "description": "Exclusive validity end. Omission leaves the end open.",
+            "examples": [
+              "2026-01-01T00:00:00.000100Z"
+            ]
+          },
+          "valid_until_utc": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-5][0-9]([.][0-9]{1,9})?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+            "description": "Exclusive validity end. Omission leaves the end open.",
+            "examples": [
+              "2026-01-01T00:00:00.000100Z"
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-5][0-9]([.][0-9]{1,9})?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+            "description": "Exclusive validity end. Omission leaves the end open.",
+            "examples": [
+              "2026-01-01T00:00:00.000100Z"
+            ]
+          },
+          "expires_at_utc": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-5][0-9]([.][0-9]{1,9})?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+            "description": "Exclusive validity end. Omission leaves the end open.",
+            "examples": [
+              "2026-01-01T00:00:00.000100Z"
+            ]
+          },
+          "valid_until_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": -62135596800000,
+            "maximum": 253402300799999,
+            "description": "Exclusive validity end. Omission leaves the end open."
+          },
+          "expires_at_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": -62135596800000,
+            "maximum": 253402300799999,
+            "description": "Exclusive validity end. Omission leaves the end open."
+          }
+        },
+        "description": "Use one representation per bound. For equivalent aliases use the first provided in property order. The end must be strictly later than the start. Preserve original text including whitespace, reject blank payloads."
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "logical_seq",
+          "write_scope",
+          "payload_sha256",
+          "utf8_byte_len",
+          "committed_at",
+          "idempotency_replayed"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "logical_seq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "write_scope": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Canonical scope URI. Requested scopes can only narrow authenticated grants.",
+            "examples": [
+              "org:acme/dept:ops"
+            ]
+          },
+          "payload_sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$",
+            "description": "Complete original UTF-8 payload."
+          },
+          "utf8_byte_len": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-5][0-9]([.][0-9]{1,9})?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+            "description": "Server transaction time, independent of the validity interval.",
+            "examples": [
+              "2026-01-01T00:00:00.000100Z"
+            ]
+          },
+          "idempotency_replayed": {
+            "type": "boolean"
+          }
         }
-      }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "endpoint": "POST /v2/memories/ingest"
     },
     {
-      "name": "memory_ingest",
-      "description": "Ingest an immutable UTF-8 memory event with Write-Single scope enforcement, automatic Idempotency-Key, and strong consistency.",
-      "endpoint": "POST /v2/memories/ingest",
+      "name": "memory_recall",
+      "description": "Find authorized evidence at an instant via POST /v2/memories/recall",
       "inputSchema": {
         "type": "object",
-        "required": ["raw_payload"],
-        "additionalProperties": false,
+        "required": [
+          "query"
+        ],
         "properties": {
-          "write_scope": { "type": "string" },
-          "raw_payload": { "type": "string", "minLength": 1 },
-          "classification": {
+          "query": {
             "type": "string",
-            "enum": ["public", "internal", "confidential", "restricted"]
+            "minLength": 1
           },
-          "actor_id": { "type": "string", "minLength": 1 },
-          "event_kind": {
+          "read_scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Canonical scope URI. Requested scopes can only narrow authenticated grants.",
+              "examples": [
+                "org:acme/dept:ops"
+              ]
+            }
+          },
+          "top_k": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "recall_profile": {
             "type": "string",
-            "enum": ["user_turn", "assistant_turn", "approval", "policy_update", "system_event"]
+            "enum": [
+              "standard",
+              "deep"
+            ],
+            "default": "standard",
+            "description": "Omit for standard. Deep requests broader retrieval without changing permissions or validity. Null, blank or other values return 400."
           },
-          "effective_at": { "type": "string", "format": "date-time" },
-          "supersedes_event_id": { "type": "string" },
-          "metadata": { "type": "object" },
-          "idempotency_key": { "type": "string", "minLength": 1, "maxLength": 256 },
-          "consistency": { "type": "string", "enum": ["strong", "eventual"] }
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-5][0-9]([.][0-9]{1,9})?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+            "description": "Evaluate validity at this instant. Default is the server clock.",
+            "examples": [
+              "2026-01-01T00:00:00.000100Z"
+            ]
+          },
+          "as_of_utc": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-5][0-9]([.][0-9]{1,9})?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+            "description": "Evaluate validity at this instant. Default is the server clock.",
+            "examples": [
+              "2026-01-01T00:00:00.000100Z"
+            ]
+          },
+          "as_of_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": -62135596800000,
+            "maximum": 253402300799999,
+            "description": "Evaluate validity at this instant. Default is the server clock."
+          }
+        },
+        "description": "Read committed versions whose validity contains the evaluation instant. Omitted or empty scope filters mean the current grants. An inaccessible scope yields no evidence or 403. Historical validity includes retroactively entered facts. It does not reconstruct what had been recorded by that date."
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "items",
+          "server_logical_seq",
+          "recall_latency_ms",
+          "mandatory_policies"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "event_id",
+                "source_scope",
+                "version_state",
+                "effective_at",
+                "utf8_byte_span",
+                "excerpt",
+                "sha256_digest"
+              ],
+              "properties": {
+                "event_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source_scope": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Canonical scope URI. Requested scopes can only narrow authenticated grants.",
+                  "examples": [
+                    "org:acme/dept:ops"
+                  ]
+                },
+                "version_state": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "superseded_by": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "effective_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-5][0-9]([.][0-9]{1,9})?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+                  "description": "RFC 3339 with explicit offset. Use calendar years 0001 through 9999 after UTC normalization and up to nine fractional digits. Leap-second notation is outside this profile.",
+                  "examples": [
+                    "2026-01-01T00:00:00.000100Z"
+                  ]
+                },
+                "utf8_byte_span": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "Zero-based UTF-8 byte offsets [start, end). Both endpoints must be character boundaries, start <= end <= source length."
+                },
+                "excerpt": {
+                  "type": "string"
+                },
+                "sha256_digest": {
+                  "type": "string",
+                  "pattern": "^[a-fA-F0-9]{64}$",
+                  "description": "Hash only the indicated original bytes. Decoding them gives excerpt."
+                }
+              }
+            }
+          },
+          "server_logical_seq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recall_latency_ms": {
+            "type": "number",
+            "minimum": 0
+          },
+          "mandatory_policies": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
         }
-      }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "endpoint": "POST /v2/memories/recall"
     },
     {
       "name": "memory_verify_evidence",
-      "description": "Recompute live SHA-256 over immutable stored UTF-8 text or byte span.",
-      "endpoint": "POST /v2/memories/verify",
+      "description": "Verify a byte range or the whole source via POST /v2/memories/verify",
       "inputSchema": {
         "type": "object",
-        "required": ["event_id", "expected_sha256"],
-        "additionalProperties": false,
+        "required": [
+          "event_id",
+          "expected_sha256"
+        ],
         "properties": {
-          "event_id": { "type": "string", "minLength": 1 },
-          "expected_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "event_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expected_sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$",
+            "description": "SHA-256 in hex over exact bytes, without text normalization."
+          },
           "utf8_byte_span": {
             "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
             "minItems": 2,
             "maxItems": 2,
-            "items": { "type": "integer", "minimum": 0 }
+            "description": "Omit to verify the entire event. Digest comparison ignores hex case."
           }
         }
-      }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "verified",
+          "recomputed_sha256",
+          "full_event_sha256",
+          "raw_span_text",
+          "scope_uri"
+        ],
+        "properties": {
+          "verified": {
+            "type": "boolean"
+          },
+          "recomputed_sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$",
+            "description": "SHA-256 in hex over exact bytes, without text normalization."
+          },
+          "full_event_sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$",
+            "description": "SHA-256 in hex over exact bytes, without text normalization."
+          },
+          "raw_span_text": {
+            "type": "string"
+          },
+          "scope_uri": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Canonical scope URI. Requested scopes can only narrow authenticated grants.",
+            "examples": [
+              "org:acme/dept:ops"
+            ]
+          }
+        },
+        "description": "Recompute source integrity before comparison. A different supplied digest returns verified false with HTTP 200. A damaged source returns 409 without plaintext."
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "endpoint": "POST /v2/memories/verify"
     },
     {
       "name": "memory_list_scopes",
-      "description": "List caller authorized read_scopes, write_scopes, and max_classification.",
-      "endpoint": "GET /v2/memories/scopes",
+      "description": "List current grants via GET /v2/memories/scopes",
       "inputSchema": {
         "type": "object",
-        "additionalProperties": false,
-        "properties": {}
-      }
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "actor_id",
+          "auth_mode",
+          "read_scopes",
+          "write_scopes",
+          "max_classification"
+        ],
+        "properties": {
+          "actor_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "auth_mode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "read_scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Canonical scope URI. Requested scopes can only narrow authenticated grants.",
+              "examples": [
+                "org:acme/dept:ops"
+              ]
+            }
+          },
+          "write_scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Canonical scope URI. Requested scopes can only narrow authenticated grants.",
+              "examples": [
+                "org:acme/dept:ops"
+              ]
+            }
+          },
+          "max_classification": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "endpoint": "GET /v2/memories/scopes"
     }
   ]
 }

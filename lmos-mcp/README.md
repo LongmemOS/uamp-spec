@@ -1,44 +1,19 @@
-# lmos-mcp — LongMemOS UAMP v0.2 MCP Adapter
+# UAMP 1.0.0 · MCP host guide / ホスト設定
 
-`lmos-mcp` is a lightweight Model Context Protocol (MCP) JSON-RPC 2.0 adapter that connects any MCP-compatible host runtime to a LongMemOS UAMP v0.2 data-plane endpoint (`/v2/memories/*`) over `stdio` or HTTP/SSE.
+[Manifest](manifest.json) lists the four standard tools and their HTTP mappings. [Discovery](../spec/mcp_tools.uamp-v1.0.json) is the portable JSON-RPC result. The manifest adds `endpoint` to each definition. Neither file installs an executable.
 
-## Exposed Tools
+## English
 
-| Tool Name | UAMP Endpoint | Description |
-| :--- | :--- | :--- |
-| `memory_recall` | `POST /v2/memories/recall` | Retrieve grounded memory items filtered by authorized `read_scopes` and classification ceiling. |
-| `memory_ingest` | `POST /v2/memories/ingest` | Persist immutable UTF-8 memory text with automatic `Idempotency-Key` and `X-LMOS-Consistency: strong`. |
-| `memory_verify_evidence` | `POST /v2/memories/verify` | Verify live SHA-256 cryptographic digest of stored UTF-8 text or byte span. |
-| `memory_list_scopes` | `GET /v2/memories/scopes` | Inspect authorized `read_scopes`, `write_scopes`, and `max_classification` for the active token. |
+Use the [stdio snippet](mcp-config.example.json) with an already installed compatible adapter on PATH. Configure its origin and scoped credential in the launch environment using `LMOS_URL` and `LMOS_TOKEN`. Keep credentials out of host JSON. Use TLS outside loopback. Verify the installed adapter's actual discovery result before relying on optional fields.
 
-## CLI Options & Environment Variables
+Initialize MCP and request `tools/list`. Find each tool by name. Use `tools/call` with `params.name` and `params.arguments`. Check the RPC error and tool error flag, then read `structuredContent` or decode the JSON text block. Start with `memory_list_scopes`. Restrict both writes and reads to the intended grant.
 
-| CLI Flag | Environment Fallback | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `--transport <stdio\|sse>` | `LMOS_MCP_TRANSPORT` | `stdio` | MCP transport mode (`stdio` or HTTP `sse`). |
-| `--bind <addr>` | `LMOS_MCP_BIND` | `127.0.0.1:8788` | HTTP listen address when `--transport sse` is selected. |
-| `--lmos-url <url>` | `LMOS_URL` | `http://127.0.0.1:8787` | Base URL of the UAMP v0.2 data-plane server. |
-| `--lmos-token <token>` | `LMOS_TOKEN` | `""` | Scoped JWT or Endpoint API Key sent via `Authorization: Bearer`. |
-| `--default-scope <scope_uri>` | `LMOS_WRITE_SCOPE` | unset | Default Scope URI used when `write_scope` or `read_scopes` is omitted. |
-| `--actor-id <id>` | `LMOS_ACTOR_ID` | `lmos-mcp-agent` | Default `actor_id` sent on `memory_ingest`. |
+For ingest, pass `write_scope` and at least one of `content` and `raw_payload`. If both are supplied they must agree. Forward the Idempotency-Key HTTP header for replay. For recall, choose `recall_profile` and one of `as_of`, `as_of_ms` or `as_of_utc` if a historical instant is needed. Verify excerpts against the original UTF-8 bytes before displaying them. Do not normalize or trim them.
 
-## Transport Endpoints (`--transport sse`)
+## 日本語
 
-- `GET /sse`: Opens an SSE stream, emits `event: endpoint` with `/messages?sessionId=<id>`, and pushes `event: message` JSON-RPC responses.
-- `POST /messages?sessionId=<id>`: Executes a JSON-RPC 2.0 request, streams the response on `/sse`, and returns HTTP `200` JSON (or `202` for notifications).
-- `POST /mcp`: Direct synchronous JSON-RPC 2.0 HTTP endpoint.
-- `GET /health`: Health probe returning `{ "status": "healthy", "runtime": "lmos-mcp", "transport": "sse" }`.
+互換アダプターを PATH に配置し、[設定例](mcp-config.example.json) をホストに追加します。接続先と認証情報は起動環境の `LMOS_URL` と `LMOS_TOKEN` から渡します。認証情報を設定例に保存しないでください。
 
-## Quick Start
+初期化後に `tools/list` から標準 4 ツールを名前で選びます。`memory_list_scopes` で権限を確認し、`tools/call` で対象範囲を明示します。書き込みの再試行には同一の Idempotency-Key を使います。検索時点には別名を一つだけ指定します。照合前に原文の空白や Unicode 表現を変更しないでください。
 
-```bash
-export LMOS_URL="http://127.0.0.1:8787"
-export LMOS_TOKEN="<YOUR_SCOPED_BEARER_TOKEN>"
-export LMOS_WRITE_SCOPE="org:acme/dept:engineering"
-
-# stdio mode (for desktop/CLI MCP hosts)
-lmos-mcp --transport stdio
-
-# HTTP/SSE mode
-lmos-mcp --transport sse --bind 127.0.0.1:8788
-```
+The [HTTP example](../reference_shell/uamp_reference_server.py) runs independently of MCP.

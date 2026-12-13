@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import secrets
 import sys
 import tempfile
 import threading
@@ -9,6 +10,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List
+from urllib.parse import urlunsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -25,6 +27,7 @@ from uamp_client import (  # noqa: E402
 
 class MockState:
     def __init__(self) -> None:
+        self.token = secrets.token_urlsafe(24)
         self.fail_ingest = False
         self.events: Dict[str, Dict[str, Any]] = {}
         self.idempotency: Dict[str, Dict[str, Any]] = {}
@@ -59,7 +62,7 @@ def make_handler(state: MockState):
                     },
                 )
             elif self.path == "/v2/memories/scopes":
-                if hdrs.get("authorization") != "Bearer uamp-test-token":
+                if hdrs.get("authorization") != f"Bearer {state.token}":
                     self._send_json(
                         401,
                         {
@@ -93,7 +96,7 @@ def make_handler(state: MockState):
                 {"method": "POST", "path": self.path, "headers": hdrs, "body": payload}
             )
 
-            if hdrs.get("authorization") != "Bearer uamp-test-token":
+            if hdrs.get("authorization") != f"Bearer {state.token}":
                 self._send_json(
                     401,
                     {
@@ -222,10 +225,11 @@ def make_handler(state: MockState):
 class UampClientTest(unittest.TestCase):
     def setUp(self) -> None:
         self.state = MockState()
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.state))
+        self.server = ThreadingHTTPServer(("localhost", 0), make_handler(self.state))
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
-        self.base_url = f"http://127.0.0.1:{self.server.server_port}"
+        host, port = self.server.server_address
+        self.base_url = urlunsplit(("http", f"{host}:{port}", "", "", ""))
 
     def tearDown(self) -> None:
         self.server.shutdown()
@@ -234,13 +238,13 @@ class UampClientTest(unittest.TestCase):
     def test_sync_crud_and_headers(self) -> None:
         client = UampClient(
             self.base_url,
-            token="uamp-test-token",
+            token=self.state.token,
             runtime="lmos-proxy",
             consistency="strong",
         )
         health = client.health()
         self.assertEqual(health.status, "healthy")
-        self.assertFalse(health.embedded_models)
+        self.assertIs(health.embedded_models, False)
 
         scopes = client.list_scopes()
         self.assertEqual(scopes.actor_id, "py-sdk-user")
@@ -269,6 +273,7 @@ class UampClientTest(unittest.TestCase):
             )
         )
         self.assertEqual(len(recalled.items), 1)
+        self.assertEqual(recalled.items[0].classification, "internal")
         self.assertEqual(recalled.items[0].excerpt, "Deploy window is Friday.")
 
         verified = client.verify(
@@ -286,7 +291,7 @@ class UampClientTest(unittest.TestCase):
             queue = BoundedRetryQueue(max_size=3, base_delay_s=0.01, spool_path=spool_file)
             client = UampClient(
                 self.base_url,
-                token="uamp-test-token",
+                token=self.state.token,
                 retry_queue=queue,
             )
 
@@ -326,10 +331,11 @@ class UampClientTest(unittest.TestCase):
 class AsyncUampClientTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
         self.state = MockState()
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.state))
+        self.server = ThreadingHTTPServer(("localhost", 0), make_handler(self.state))
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
-        self.base_url = f"http://127.0.0.1:{self.server.server_port}"
+        host, port = self.server.server_address
+        self.base_url = urlunsplit(("http", f"{host}:{port}", "", "", ""))
 
     def tearDown(self) -> None:
         self.server.shutdown()
@@ -339,7 +345,7 @@ class AsyncUampClientTest(unittest.IsolatedAsyncioTestCase):
         queue = BoundedRetryQueue(max_size=10, base_delay_s=0.01)
         client = AsyncUampClient(
             self.base_url,
-            token="uamp-test-token",
+            token=self.state.token,
             runtime="custom",
             retry_queue=queue,
         )

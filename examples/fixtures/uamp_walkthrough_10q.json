@@ -217,7 +217,7 @@
           "turn_id": "S2-14",
           "speaker": "Priya",
           "offset_seconds": 455,
-          "text": "Let's make sure raw telemetry logs never capture user bearer credentials even in debug headers."
+          "text": "Let's make sure raw telemetry logs never capture user authentication data even in debug headers."
         },
         {
           "turn_id": "S2-15",
@@ -761,14 +761,14 @@
           "turn_id": "S6-20",
           "speaker": "Alex",
           "offset_seconds": 665,
-          "text": "See everyone after launch on Wednesday May 6 for handoff."
+          "text": "See everyone after launch on Wednesday May 6 for the operations review."
         }
       ]
     },
     {
       "session_id": "session_7",
       "started_at": "2026-05-06T09:30:00Z",
-      "topic": "Post-Launch Handoff and Verification Summary",
+      "topic": "Post-Launch Operations Review and Verification Summary",
       "turns": [
         {
           "turn_id": "S7-01",
