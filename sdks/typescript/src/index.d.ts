@@ -33,7 +33,7 @@ export interface HealthResponse {
   status: "healthy" | "read_only_export";
   service: string;
   version: string;
-  embedded_models: false;
+  embedded_models?: boolean | null;
   license_state?: "active" | "grace_warning" | "read_only_export" | "unlicensed_dev";
 }
 
@@ -71,9 +71,9 @@ export interface RecallRequest {
 export interface RecallItem {
   event_id: string;
   source_scope: string;
-  classification: ClassificationLevel;
+  classification?: ClassificationLevel | null;
   version_state: "active" | "superseded";
-  superseded_by: string | null;
+  superseded_by?: string | null;
   effective_at: string;
   utf8_byte_span: [number, number];
   excerpt: string;

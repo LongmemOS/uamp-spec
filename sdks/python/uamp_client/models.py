@@ -57,7 +57,7 @@ class HealthResponse:
     status: str
     service: str
     version: str
-    embedded_models: bool
+    embedded_models: Optional[bool] = None
     license_state: Optional[str] = None
 
     @classmethod
@@ -66,7 +66,7 @@ class HealthResponse:
             status=str(data["status"]),
             service=str(data["service"]),
             version=str(data["version"]),
-            embedded_models=bool(data["embedded_models"]),
+            embedded_models=data.get("embedded_models"),
             license_state=data.get("license_state"),
         )
 
@@ -152,7 +152,7 @@ class RecallRequest:
 class RecallItem:
     event_id: str
     source_scope: str
-    classification: str
+    classification: Optional[str]
     version_state: str
     superseded_by: Optional[str]
     effective_at: str
@@ -166,7 +166,7 @@ class RecallItem:
         return cls(
             event_id=str(data["event_id"]),
             source_scope=str(data["source_scope"]),
-            classification=str(data["classification"]),
+            classification=data.get("classification"),
             version_state=str(data["version_state"]),
             superseded_by=data.get("superseded_by"),
             effective_at=str(data["effective_at"]),

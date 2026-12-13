@@ -244,7 +244,7 @@ class UampClientTest(unittest.TestCase):
         )
         health = client.health()
         self.assertEqual(health.status, "healthy")
-        self.assertFalse(health.embedded_models)
+        self.assertIs(health.embedded_models, False)
 
         scopes = client.list_scopes()
         self.assertEqual(scopes.actor_id, "py-sdk-user")
@@ -273,6 +273,7 @@ class UampClientTest(unittest.TestCase):
             )
         )
         self.assertEqual(len(recalled.items), 1)
+        self.assertEqual(recalled.items[0].classification, "internal")
         self.assertEqual(recalled.items[0].excerpt, "Deploy window is Friday.")
 
         verified = client.verify(
