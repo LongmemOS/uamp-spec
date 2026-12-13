@@ -1,0 +1,513 @@
+openapi: 3.1.0
+info:
+  title: UAMP Data Plane
+  version: 1.0.0
+  description: >-
+    Frozen core. Valid time uses half-open intervals. Transaction time is recorded by committed_at
+    and logical_seq. Send RFC 3339 strings on plain time fields or Unix milliseconds on the
+    corresponding _ms fields. Malformed or out-of-range time is a 400 error. Authorization precedes
+    access. No bulk plaintext export operation exists on this plane.
+security:
+  - scopedBearer: []
+paths:
+  /v2/health:
+    get:
+      operationId: health
+      summary: Read service health
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+      security: []
+  /v2/memories/ingest:
+    post:
+      operationId: ingest
+      summary: Commit a scoped event or replay a receipt
+      responses:
+        '200':
+          description: Original receipt with idempotency_replayed true.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '201':
+          description: New commit with idempotency_replayed false.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Ingest'
+  /v2/memories/recall:
+    post:
+      operationId: recall
+      summary: Find authorized evidence at an instant
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Results'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Recall'
+  /v2/memories/verify:
+    post:
+      operationId: verify
+      summary: Verify a byte range or the whole source
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verification'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Verify'
+  /v2/memories/scopes:
+    get:
+      operationId: scopes
+      summary: List current grants
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Grants'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+components:
+  securitySchemes:
+    scopedBearer:
+      type: http
+      scheme: 'bearer'
+      description: Use an authenticated, confidential transport.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+        minLength: 1
+      description: >-
+        Use a unique opaque value per logical write. Some deployments require this header. Retry
+        identical content, scope, normalized times, metadata and predecessor with the same key.
+        Replay returns 200 with the same identity, sequence and commit time. Changed semantics
+        return 409. An omitted start remains implicit on retry.
+  schemas:
+    Scope:
+      type: string
+      minLength: 1
+      description: Canonical scope URI. Requested scopes can only narrow authenticated grants.
+      examples:
+        - org:acme/dept:ops
+    Instant:
+      type: string
+      format: date-time
+      pattern: >-
+        ^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-5][0-9]([.][0-9]{1,9})?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$
+      description: >-
+        RFC 3339 with explicit offset. Use calendar years 0001 through 9999 after UTC normalization
+        and up to nine fractional digits. Leap-second notation is outside this profile.
+      examples:
+        - '2026-01-01T00:00:00.000100Z'
+    UnixMillis:
+      type: integer
+      format: int64
+      minimum: -62135596800000
+      maximum: 253402300799999
+      description: >-
+        Signed whole milliseconds from the Unix epoch in UTC. No fractional values or string
+        coercion.
+    Digest:
+      type: string
+      pattern: ^[a-fA-F0-9]{64}$
+      description: SHA-256 in hex over exact bytes, without text normalization.
+    Span:
+      type: array
+      items:
+        type: integer
+        minimum: 0
+      minItems: 2
+      maxItems: 2
+      description: >-
+        Zero-based UTF-8 byte offsets [start, end). Both endpoints must be character boundaries,
+        start <= end <= source length.
+    ProblemDetails:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - detail
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+          minLength: 1
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+          minLength: 1
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+          minLength: 1
+      description: >-
+        RFC 7807. Status equals the HTTP response code. Clients must tolerate extra diagnostic
+        fields.
+    Health:
+      type: object
+      required:
+        - status
+        - service
+        - version
+      properties:
+        status:
+          type: string
+          minLength: 1
+        service:
+          type: string
+          minLength: 1
+        version:
+          type: string
+          minLength: 1
+      description: A writable service reports healthy. Clients must check the state before testing writes.
+    Grants:
+      type: object
+      required:
+        - actor_id
+        - auth_mode
+        - read_scopes
+        - write_scopes
+        - max_classification
+      properties:
+        actor_id:
+          type: string
+          minLength: 1
+        auth_mode:
+          type: string
+          minLength: 1
+        read_scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scope'
+        write_scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scope'
+        max_classification:
+          type: string
+          minLength: 1
+    Receipt:
+      type: object
+      required:
+        - event_id
+        - logical_seq
+        - write_scope
+        - payload_sha256
+        - utf8_byte_len
+        - committed_at
+        - idempotency_replayed
+      properties:
+        event_id:
+          type: string
+          minLength: 1
+        logical_seq:
+          type: integer
+          minimum: 0
+        write_scope:
+          $ref: '#/components/schemas/Scope'
+        payload_sha256:
+          $ref: '#/components/schemas/Digest'
+          description: Complete original UTF-8 payload.
+        utf8_byte_len:
+          type: integer
+          minimum: 0
+        committed_at:
+          $ref: '#/components/schemas/Instant'
+          description: Server transaction time, independent of the validity interval.
+        idempotency_replayed:
+          type: boolean
+    Evidence:
+      type: object
+      required:
+        - event_id
+        - source_scope
+        - version_state
+        - effective_at
+        - utf8_byte_span
+        - excerpt
+        - sha256_digest
+      properties:
+        event_id:
+          type: string
+          minLength: 1
+        source_scope:
+          $ref: '#/components/schemas/Scope'
+        version_state:
+          type: string
+          minLength: 1
+        superseded_by:
+          type:
+            - string
+            - 'null'
+        effective_at:
+          $ref: '#/components/schemas/Instant'
+        utf8_byte_span:
+          $ref: '#/components/schemas/Span'
+        excerpt:
+          type: string
+        sha256_digest:
+          $ref: '#/components/schemas/Digest'
+          description: Hash only the indicated original bytes. Decoding them gives excerpt.
+    Results:
+      type: object
+      required:
+        - items
+        - server_logical_seq
+        - recall_latency_ms
+        - mandatory_policies
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        server_logical_seq:
+          type: integer
+          minimum: 0
+        recall_latency_ms:
+          type: number
+          minimum: 0
+        mandatory_policies:
+          type: array
+          items:
+            type: object
+    Verification:
+      type: object
+      required:
+        - verified
+        - recomputed_sha256
+        - full_event_sha256
+        - raw_span_text
+        - scope_uri
+      properties:
+        verified:
+          type: boolean
+        recomputed_sha256:
+          $ref: '#/components/schemas/Digest'
+        full_event_sha256:
+          $ref: '#/components/schemas/Digest'
+        raw_span_text:
+          type: string
+        scope_uri:
+          $ref: '#/components/schemas/Scope'
+      description: >-
+        Recompute source integrity before comparison. A different supplied digest returns verified
+        false with HTTP 200. A damaged source returns 409 without plaintext.
+    Verify:
+      type: object
+      required:
+        - event_id
+        - expected_sha256
+      properties:
+        event_id:
+          type: string
+          minLength: 1
+        expected_sha256:
+          $ref: '#/components/schemas/Digest'
+        utf8_byte_span:
+          $ref: '#/components/schemas/Span'
+          description: Omit to verify the entire event. Digest comparison ignores hex case.
+    Ingest:
+      type: object
+      required:
+        - write_scope
+      anyOf:
+        - required:
+            - content
+        - required:
+            - raw_payload
+      properties:
+        write_scope:
+          $ref: '#/components/schemas/Scope'
+        content:
+          type: string
+          minLength: 1
+        raw_payload:
+          type: string
+          minLength: 1
+          description: Alias of content. If both are supplied their UTF-8 bytes must match.
+        supersedes_event_id:
+          type: string
+          minLength: 1
+          description: >-
+            Identify the predecessor in this scope. A future replacement must not hide it early. The
+            old version does not revive when its successor expires.
+        metadata:
+          type: object
+        effective_at:
+          $ref: '#/components/schemas/Instant'
+          description: Inclusive validity start. Defaults to commit-time clock.
+        valid_from_utc:
+          $ref: '#/components/schemas/Instant'
+          description: Inclusive validity start. Defaults to commit-time clock.
+        valid_from:
+          $ref: '#/components/schemas/Instant'
+          description: Inclusive validity start. Defaults to commit-time clock.
+        effective_at_ms:
+          $ref: '#/components/schemas/UnixMillis'
+          description: Inclusive validity start. Defaults to commit-time clock.
+        valid_from_ms:
+          $ref: '#/components/schemas/UnixMillis'
+          description: Inclusive validity start. Defaults to commit-time clock.
+        valid_until:
+          $ref: '#/components/schemas/Instant'
+          description: Exclusive validity end. Omission leaves the end open.
+        valid_until_utc:
+          $ref: '#/components/schemas/Instant'
+          description: Exclusive validity end. Omission leaves the end open.
+        expires_at:
+          $ref: '#/components/schemas/Instant'
+          description: Exclusive validity end. Omission leaves the end open.
+        expires_at_utc:
+          $ref: '#/components/schemas/Instant'
+          description: Exclusive validity end. Omission leaves the end open.
+        valid_until_ms:
+          $ref: '#/components/schemas/UnixMillis'
+          description: Exclusive validity end. Omission leaves the end open.
+        expires_at_ms:
+          $ref: '#/components/schemas/UnixMillis'
+          description: Exclusive validity end. Omission leaves the end open.
+      description: >-
+        Use one representation per bound. For equivalent aliases use the first provided in property
+        order. The end must be strictly later than the start. Preserve original text including
+        whitespace, reject blank payloads.
+    Recall:
+      type: object
+      required:
+        - query
+      properties:
+        query:
+          type: string
+          minLength: 1
+        read_scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scope'
+        top_k:
+          type: integer
+          minimum: 1
+        recall_profile:
+          type: string
+          enum:
+            - standard
+            - deep
+          default: standard
+          description: >-
+            Omit for standard. Deep requests broader retrieval without changing permissions or
+            validity. Null, blank or other values return 400.
+        as_of:
+          $ref: '#/components/schemas/Instant'
+          description: Evaluate validity at this instant. Default is the server clock.
+        as_of_utc:
+          $ref: '#/components/schemas/Instant'
+          description: Evaluate validity at this instant. Default is the server clock.
+        as_of_ms:
+          $ref: '#/components/schemas/UnixMillis'
+          description: Evaluate validity at this instant. Default is the server clock.
+      description: >-
+        Read committed versions whose validity contains the evaluation instant. Omitted or empty
+        scope filters mean the current grants. An inaccessible scope yields no evidence or 403.
+        Historical validity includes retroactively entered facts. It does not reconstruct what had
+        been recorded by that date.
+  responses:
+    Error400:
+      description: >-
+        Invalid body, profile, digest, UTF-8 range or time. Reject invalid dates, missing offsets,
+        unsupported types, overflow and empty or inverted intervals. Never substitute the current
+        time.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Error401:
+      description: Missing or invalid credentials.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Error403:
+      description: Outside authorized scope.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Error404:
+      description: Unknown event or unavailable resource.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Error409:
+      description: Conflicting replay, conflicting revision or failed source integrity check.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
