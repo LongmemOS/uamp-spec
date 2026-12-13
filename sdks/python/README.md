@@ -1,11 +1,11 @@
 # LongMemOS UAMP v0.2 Python SDK (`longmemos-uamp-client`)
 
-Zero-dependency synchronous (`UampClient`) and asynchronous (`AsyncUampClient`) Python SDK built strictly on the Python standard library (`urllib.request`, `asyncio`, `hashlib`) and aligned with `uamp-spec/openapi.yaml`.
+The synchronous and asynchronous Python clients use the standard library. This SDK targets the earlier HTTP subset. See the [current contract](../../spec/openapi.uamp-v1.0.yaml) for the full field set.
 
 ## Features
 
 - Full UAMP v0.2 endpoints: `/v2/health`, `/v2/memories/ingest`, `/v2/memories/recall`, `/v2/memories/verify`, `/v2/memories/scopes`
-- Scoped Bearer JWT / API Key authentication (`Authorization: Bearer <token>`)
+- Scoped authentication via the Authorization header
 - Automatic deterministic SHA-256 `Idempotency-Key` generation on ingest
 - Explicit `X-LMOS-Consistency` (`strong` | `eventual`) and `X-LMOS-Runtime` headers
 - Structured RFC 7807 `ProblemDetails` parsing into `UampError`
@@ -13,13 +13,18 @@ Zero-dependency synchronous (`UampClient`) and asynchronous (`AsyncUampClient`) 
 
 ## Quick Start
 
+Use a compatible 0.2 gateway for this example. The Python decoder requires `classification` on every recall item. The [1.0 reference service](../../reference_shell/uamp_reference_server.py) omits that field, so decoding its nonempty results raises `KeyError`. For a local 1.0 check use the [HTTP test suite](../../conformance/uamp_v10_conformance.py).
+Use a disposable scope. Set `UAMP_ORIGIN` to the service origin and inject a short-lived `UAMP_TOKEN` through the process environment. Use TLS outside loopback. The example writes one record. Keep credentials and excerpts out of logs.
+
+
 ```python
+import os
 from uamp_client import UampClient, IngestRequest, RecallRequest, BoundedRetryQueue
 
 queue = BoundedRetryQueue(max_size=1000)
 client = UampClient(
-    base_url="http://127.0.0.1:8787",
-    token="<YOUR_SCOPED_TOKEN>",
+    base_url=os.environ["UAMP_ORIGIN"],
+    token=os.environ["UAMP_TOKEN"],
     runtime="custom",
     consistency="strong",
     retry_queue=queue,
@@ -42,7 +47,7 @@ recalled = client.recall(
     )
 )
 for item in recalled.items:
-    print(item.event_id, item.excerpt)
+    print(item.event_id, item.sha256_digest)
 ```
 
 ## Running Tests

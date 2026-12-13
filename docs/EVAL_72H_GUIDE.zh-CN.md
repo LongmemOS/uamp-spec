@@ -1,40 +1,14 @@
-# 72 小时隔离黑盒盲测使用指南（`eval.longmemos.com`）
+# 72 小时评测指南 · 十道合成题
 
-**协议版本：** UAMP `v0.2.0`（`OpenAPI 3.1.0`） · **网关地址：** `https://eval.longmemos.com` · **冻结核指纹前缀：** `6fe5dc92`（完整 SHA-256：`6fe5dc92554adaad94128f44d566c826a95f0dedc332d929e6d3e09f3ab6baba`）
+[English](EVAL_72H_GUIDE.md) · [日本語](EVAL_72H_GUIDE.ja.md) · [简体中文](EVAL_72H_GUIDE.zh-CN.md)
 
-> **语言：** [English](./EVAL_72H_GUIDE.md) | [日本語](./EVAL_72H_GUIDE.ja.md) | 简体中文（当前）
+**先选测试目标。** [十题演练脚本](../examples/eval_10q_walkthrough.py)适用于旧版评测网关，健康检查会核对 UAMP 0.2.0 版本及预定构建标识。验收 [UAMP 1.0.0](../spec/openapi.uamp-v1.0.yaml) 请按[仓库导览](../README.md)启动本地参考服务和一致性测试仪。本地一致性测试无需模型或托管账户。
 
-本指南面向外部独立验真者，提供基于自包含公开验证夹具（[`examples/fixtures/uamp_walkthrough_10q.json`](../examples/fixtures/uamp_walkthrough_10q.json)）、零第三方 Python 依赖、且严格执行 **Stage-S / Stage-A / Stage-J 物理隔离** 的 10 题端到端实机复现流程。
+## 演练能验证什么
 
-> **口径说明：** 内置 10 题夹具（`uamp-protocol-walkthrough-v1`，共 140 轮，无需下载外部数据集）**仅用于 3 分钟全流程协议、S/A/J 物理 Key 隔离与 SHA-256 验真演练**（原生单次 `top_k=20`，无客户端查询扩展）；完整 10,957 题长程基准成绩请见 [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks) 仓库。外部验真者亦可通过 `--fixture <path>` 传入自定义 JSON/JSONL 评测集完成端到端实测。
+**模型与框架可换，业务记忆仍可追溯到原文。** 更换客户端前，先保存授权范围、事件标识、UTF-8 字节区间和摘要。在同等授权下复查相同证据。验真成功只说明字节匹配，回答是否正确仍需另行判断。
 
----
-
-## 1. 零信任架构：S / A / J 物理分离与 Key 隔离分工
-
-LongMemOS 将确定性记忆读写与检索（**Stage-S**）与下游大模型作答（**Stage-A**）、判分（**Stage-J**）彻底物理拆离：
-
-| 阶段 | 运行位置 | 访问端点 | 使用凭据 | 数据去向与隔离边界 |
-| :--- | :--- | :--- | :--- | :--- |
-| **Stage-S**（写入、召回与 SHA-256 验真） | 东京隔离沙盒（`eval.longmemos.com`） | `https://eval.longmemos.com/v2/memories/*` | `LMOS_EVAL_KEY`（72 小时限时隔离 Key） | **去向一（`eval.longmemos.com` 东京验真网关）：** 接收写入对话轮次、检索 Query 及 verify 字节跨度/哈希。写入与索引主链路 **0 LLM 调用 / 0 向量模型**；容器无外网出站能力；72h 到期或手动吊销后物理粉碎为 `0` 字节。 |
-| **Stage-A**（Reader 作答推理） | **验真者本机 → `READER_BASE_URL`** | 验真者指定的 Reader 端点（`READER_BASE_URL`，默认 `deepseek-v4.1-flash-1017`，可通过环境变量切换为自有合规端点或本地模型） | `READER_API_KEY`（验真者自有 Key） | **去向二（`READER_BASE_URL`）：** 由验真者本机直连发送**题目 + 最多 20 段召回明文及证据 ID（`event_id`）**。**`READER_API_KEY`、生成答案、参考答案与判分绝不发送至 `eval.longmemos.com`。** |
-| **Stage-J**（Judge 裁判打分） | **验真者本机 → `JUDGE_BASE_URL`** | 验真者指定的 Judge 端点（`JUDGE_BASE_URL`，默认 `gpt-4o-2024-08-06`，可通过环境变量切换为自有合规端点或本地模型） | `JUDGE_API_KEY`（验真者自有 Key） | **去向三（`JUDGE_BASE_URL`）：** 由验真者本机直连发送**题目、Stage-A 生成答案及可回答题参考答案**。**`JUDGE_API_KEY`、生成答案、参考答案与判分绝不发送至 `eval.longmemos.com`。** |
-
-> **三处数据去向与保密样本警示：**
-> - **精确隔离与三处去向：** 验真者的 **LLM Key（`READER_API_KEY` / `JUDGE_API_KEY`）、生成答案、参考答案与判分绝不发送至 `eval.longmemos.com`**。评估链路共涉及三处外部数据去向：**Stage-S**（`eval.longmemos.com` 东京验真网关，接收写入轮次与检索 Query）、**Stage-A**（Reader 端点，接收题目与最多 20 段召回明文及证据 ID）以及 **Stage-J**（Judge 端点，接收题目、生成答案与可回答题参考答案）。
-> - **端点可切换与默认合成样本：** 上述 Reader 与 Judge 默认端点均可由环境变量（`READER_BASE_URL` / `JUDGE_BASE_URL`）切换为验真者自有合规端点或本地模型。默认 10 题演练使用虚构合成样本 **`Project Horizon`**（`examples/fixtures/uamp_walkthrough_10q.json`）。
-> - **保密样本提示（`--fixture <path>`）：** 如通过 `--fixture <path>` 传入内部或保密数据，评审方须先确认上述三处数据去向均符合本机构合规要求，或通过 **`eval@longmemos.com`** 申请 **NDA 离线二进制纯断网环境核验**。
-
-**为什么不分发核心源码或裸二进制，却仍可完整验真：**
-- 商业闭源检索核心（`6fe5dc92554adaad94128f44d566c826a95f0dedc332d929e6d3e09f3ab6baba`）部署在只读隔离沙盒后方。
-- 每次请求 `/v2/health` 均实时声明 `"core_binary_sha256_prefix": "6fe5dc92"`、`"embedded_models": false` 与 `"write_path_llm_calls": 0`。
-- 每条召回结果均附带不可变原文 `sha256_digest` 与 `utf8_byte_span`，可通过 `/v2/memories/verify` 并在本地独立重算 SHA-256，密码学验证零篡改。
-
----
-
-## 2. 自包含协议验证夹具与 10 题固定清单
-
-全部 **140 条逐轮对话**（覆盖虚构工程协作项目 `Project Horizon` 的 7 个会话）与 10 道标准验证题已内置于 [`examples/fixtures/uamp_walkthrough_10q.json`](../examples/fixtures/uamp_walkthrough_10q.json)（`fixture_id: uamp-protocol-walkthrough-v1`，零外部下载）：
+[随附样例](../examples/fixtures/uamp_walkthrough_10q.json)包含七次虚构会话，共 140 轮对话。十道题用于协议演练，不能据此推断生产环境表现。
 
 | 序号 | `item_id` | 类别 | 验真侧重点 |
 |---:|---|---|---|
@@ -49,202 +23,61 @@ LongMemOS 将确定性记忆读写与检索（**Stage-S**）与下游大模型�
 | 9 | `uamp_q09` | `abstention` | 虚假前提/未提及绩效奖金拒答（Abstention） |
 | 10 | `uamp_q10` | `abstention` | 虚假前提/未提及差旅航班拒答（Abstention） |
 
----
+## 发起请求前
 
-## 3. 运行准备（仅依赖 Python 3.9+ 标准库）
+使用 Python 3.9 以上版本及标准库，从仓库根目录运行。保留断言，不启用优化模式。向运营方申请独立范围和评测窗口，确认实际有效期、配额及保留策略。更换样例版本后使用新的范围和状态文件。
 
-复现脚本 [`examples/eval_10q_walkthrough.py`](../examples/eval_10q_walkthrough.py) **仅使用 Python 标准库**，无需安装任何第三方 `pip` 依赖。
+通过受控环境和凭据管理工具配置下表。命令行参数只传服务地址，地址中不得包含身份信息、查询串或片段。回环以外使用 TLS。脚本不预设服务地址。
 
-配置向 `eval@longmemos.com` 申请的评测 Key 与您自己的 Reader / Judge Key：
+| 阶段 | 所需配置 | 发送的数据 |
+|---|---|---|
+| 存储与验真 | `LMOS_EVAL_URL` 或 `--url`，受限的 `LMOS_EVAL_KEY` | 对话、问题、范围、证据标识、区间及摘要 |
+| 可选的回答生成 | `READER_BASE_URL` 或 `--reader-url`、`READER_MODEL`、`READER_API_KEY` | 问题、最多 20 条原文片段及事件标识 |
+| 可选的判分 | `JUDGE_BASE_URL` 或 `--judge-url`、`JUDGE_MODEL`、`JUDGE_API_KEY` | 问题、待评答案及已有的参考答案 |
 
-```bash
-python -m venv .venv
-export LMOS_EVAL_KEY="lmos_eval_***REDACTED***"
-export READER_BASE_URL="https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
-export READER_MODEL="deepseek-v4.1-flash-1017"
-export READER_API_KEY="sk-***REDACTED***"
-export JUDGE_BASE_URL="https://aihubmix.com/v1"
-export JUDGE_MODEL="gpt-4o-2024-08-06"
-export JUDGE_API_KEY="sk-***REDACTED***"
-```
+本机启动脚本仍会把上表数据发送给配置的服务。自带数据须先获批，并逐一核对三个目的地及各自的授权。回答与判分可能产生费用。脚本在请求返回后估算成本，硬性额度请在服务提供方设置。
 
-```powershell
-python -m venv .venv
-$env:LMOS_EVAL_KEY = "lmos_eval_***REDACTED***"
-$env:READER_BASE_URL = "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
-$env:READER_MODEL = "deepseek-v4.1-flash-1017"
-$env:READER_API_KEY = "sk-***REDACTED***"
-$env:JUDGE_BASE_URL = "https://aihubmix.com/v1"
-$env:JUDGE_MODEL = "gpt-4o-2024-08-06"
-$env:JUDGE_API_KEY = "sk-***REDACTED***"
-```
+## 逐步执行
 
-*（默认 `READER_BASE_URL` / `JUDGE_BASE_URL` 均可由环境变量切换为验真者自有合规端点或本地 OpenAI 兼容模型；脚本会严格校验上游响应的 `model` 字段与您请求的模型名一致。）*
+以下命令适用于 Shell 和 PowerShell。各步共用同一个状态文件。每次都写明 `--step`，默认的 `all` 会执行两个模型步骤。
 
----
-
-## 4. 六步实机端到端演练
-
-### Step 1｜匿名健康探活、冻结核指纹核验与 `401` 门禁
-
-验证 TLS 1.3 加密传输、核对 `uamp_spec_version: "0.2.0"`、`core_binary_sha256_prefix: "6fe5dc92"`、`embedded_models: false`、`write_path_llm_calls: 0`，并确认无 Key 访问被立即 `HTTP 401` 拒绝：
-
-```bash
-curl -sS https://eval.longmemos.com/v2/health | python -m json.tool
+```sh
 python examples/eval_10q_walkthrough.py --step health
-```
-
-```powershell
-curl.exe -sS https://eval.longmemos.com/v2/health | python -m json.tool
-python examples/eval_10q_walkthrough.py --step health
-```
-
-![Step 1 健康探活与 401 门禁](./assets/eval-walkthrough/01_health_and_401_guard.png)
-
----
-
-### Step 2｜Stage-S 逐轮写入（140 轮对话，`0`-LLM 落盘）
-
-读取内置 `uamp_walkthrough_10q.json` 夹具（或通过 `--fixture <path>` 指定自定义 JSON/JSONL 数据集），将 `Project Horizon` 全部 **140 条对话轮次**（覆盖 7 个会话，保留每轮原始 RFC3339 会话时间与说话人）以 `X-LMOS-Consistency: strong` 与确定性 `Idempotency-Key` 写入 `https://eval.longmemos.com/v2/memories/ingest`：
-
-```bash
 python examples/eval_10q_walkthrough.py --step ingest
-```
-
-```powershell
-python examples/eval_10q_walkthrough.py --step ingest
-```
-
-![Step 2 Stage-S 逐轮写入](./assets/eval-walkthrough/02_stage_s_ingest.png)
-
----
-
-### Step 3｜Stage-S 原生召回（`top_k=20`）与双重 SHA-256 验真
-
-逐题调用原生单次 `/v2/memories/recall`（`top_k=20`），并调用 `/v2/memories/verify` 与本地重算核对双重 SHA-256（实测 `10/10 verify_ok=true sha256_match=true`，服务端召回 `P50=63.84 ms`、`P95=69.03 ms`）：
-
-```bash
 python examples/eval_10q_walkthrough.py --step recall-verify
-```
-
-```powershell
-python examples/eval_10q_walkthrough.py --step recall-verify
-```
-
-![Step 3 Stage-S 召回与双重 SHA-256 验真](./assets/eval-walkthrough/03_stage_s_recall_and_verify.png)
-
----
-
-### Step 4｜零信任边界展示：Stage-A 本地 Reader（`deepseek-v4.1-flash-1017`）
-
-脚本在本机读取 Step 3 召回的纯文本轮次，仅将题目与最多 20 段召回明文及证据 ID（`event_id`）**直接发送至您配置的 Reader 端点**（`READER_BASE_URL` + `READER_API_KEY`，响应核验真实模型为 `deepseek-v4.1-flash-1017`）；验真者的 LLM Key、生成答案、参考答案与判分绝不发往 `eval.longmemos.com`：
-
-```bash
-python examples/eval_10q_walkthrough.py --step reader
-```
-
-```powershell
-python examples/eval_10q_walkthrough.py --step reader
-```
-
-![Step 4 Stage-A 本地 Reader 直连](./assets/eval-walkthrough/04_stage_a_local_reader.png)
-
----
-
-### Step 5｜Stage-J 本地 Judge（`gpt-4o-2024-08-06`）评分与 10 题汇总
-
-脚本在本机调用 `gpt-4o-2024-08-06` 逐题评分（无客户端扩展的原生 `top_k=20` 实测 `10/10 = 100.0%`，`10/10` 双重 SHA-256 验真，Stage-A + Stage-J 合计本地模型费用 `$0.01485`）：
-
-```bash
-python examples/eval_10q_walkthrough.py --step judge
-```
-
-```powershell
-python examples/eval_10q_walkthrough.py --step judge
-```
-
-![Step 5 Stage-J 本地评分与汇总](./assets/eval-walkthrough/05_stage_j_judge_and_summary.png)
-
----
-
-### Step 6｜测试结束吊销 Key、0 字节清盘与复验 `401` 失效
-
-评测完成（或达到 72 小时有效期）后，网关侧执行吊销并物理粉碎该沙盒数据至 `0` 字节；客户端立即用同一枚评测 Key 复测 `/v2/memories/recall`，返回 `HTTP 401` 确认彻底失效：
-
-```bash
-python examples/eval_10q_walkthrough.py --step check-revoked
-```
-
-```powershell
-python examples/eval_10q_walkthrough.py --step check-revoked
-```
-
-![Step 6 吊销清盘与 401 复验](./assets/eval-walkthrough/06_revoke_purge_401_check.png)
-
----
-
-## 5. 常见异常路径实测与排查（`401` 与 `409`）
-
-可直接运行脚本内置异常路径测试：
-
-```bash
 python examples/eval_10q_walkthrough.py --step exception-checks
 ```
 
-```powershell
-python examples/eval_10q_walkthrough.py --step exception-checks
+| 步骤 | 继续前要检查什么 |
+|---|---|
+| `health` | 应返回 HTTP 200，版本与构建标识一致，未授权查询应返回 401。任一不符即停止。 |
+| `ingest` | 每轮对话应有独立回执。核对原文字节摘要与 `payload_sha256`。 |
+| `recall-verify` | 每题请求 `top_k=20`，脚本只对**第一条**结果调用服务验真并在本地复算 SHA-256。查看 `verify_ok` 与 `sha256_match`。引用其他片段前须单独核对。 |
+| `exception-checks` | 会多写一条演练数据。未提供或使用无效身份时应返回 401。相同内容同键重试应返回 200 且 `idempotency_replayed` 为真。改动内容后复用原键应返回 409。 |
+
+无需模型时在此停止。若已批准使用模型服务，再运行下面两步。
+
+```sh
+python examples/eval_10q_walkthrough.py --step reader
+python examples/eval_10q_walkthrough.py --step judge
 ```
 
-### A. 漏传或传错 `Authorization` 头（`HTTP 401`）
+5. **回答生成。** 核对实际返回的模型标识。检查缺少依据时是否明确拒答。
+6. **判分。** 对照样例逐项复核结果，尤其关注争议题。另做受控对比时统一使用**认知-on / 认知-off**（Cognition-On / Cognition-Off）。本脚本只运行启用检索的一组。
 
-未携带 `Authorization: Bearer <LMOS_EVAL_KEY>` 或携带无效/已吊销 Token 时，网关严格返回 RFC 7807 `application/problem+json`（`error_code: "AUTH_INVALID_TOKEN"`）：
+## 结束与撤权
 
-```bash
-curl -sS -X POST https://eval.longmemos.com/v2/memories/recall \
-  -H "Content-Type: application/json" \
-  -d '{"query":"auth probe","top_k":1}' | python -m json.tool
+请运营方撤销授权。原身份仍在当前进程环境中时运行下列命令，完成后移除身份。
+
+```sh
+python examples/eval_10q_walkthrough.py --step check-revoked
 ```
 
-```powershell
-'{"query":"auth probe","top_k":1}' | curl.exe -sS -X POST https://eval.longmemos.com/v2/memories/recall -H "Content-Type: application/json" --data-binary "@-" | python -m json.tool
-```
+401 只能证明这次请求被拒绝。数据保留或清理结果须另向运营方核实。`.eval_cache/walkthrough_state.json` 及 `--audit-out` 输出可能包含片段、答案和参考信息，须限制访问并按制度清理。
 
-实际响应体（`401 Unauthorized`）：
+## 异常排查
 
-```json
-{
-  "detail": "missing or malformed bearer token",
-  "error_code": "AUTH_INVALID_TOKEN",
-  "instance": "/v2/memories/recall",
-  "status": 401,
-  "title": "Unauthorized",
-  "type": "https://uamp.longmemos.com/errors/auth-invalid-token"
-}
-```
-
-### B. 重复写入同 `Idempotency-Key` 载荷冲突（`HTTP 409`）
-
-- 相同 `Idempotency-Key` + **完全一致**载荷重试时，返回 `HTTP 200`（`"idempotency_replayed": true`）与原写入回执；
-- 相同 `Idempotency-Key` + **不同**载荷写入时，返回 `HTTP 409`（`IDEMPOTENCY_PAYLOAD_CONFLICT`）：
-
-```json
-{
-  "detail": "Idempotency-Key reused with different payload",
-  "error_code": "IDEMPOTENCY_PAYLOAD_CONFLICT",
-  "instance": "/v2/memories/ingest",
-  "status": 409,
-  "title": "Idempotency Conflict",
-  "type": "https://uamp.longmemos.com/errors/idempotency-payload-conflict"
-}
-```
-
-**处理建议：** 将 `Idempotency-Key` 绑定为 `(scope, turn_id, sha256(raw_payload)[:12])` 等内容确定性摘要；一旦正文修改，必须生成新的 `Idempotency-Key`。
-
----
-
-## 6. 申请 72 小时 Key 与常见问题（FAQ）
-
-- **如何申请 72 小时评测 Key？** 发送邮件至 **`eval@longmemos.com`**，说明机构/项目代号与预计测试时段，即可获发 72 小时独立隔离 `LMOS_EVAL_KEY`（默认限额：`50,000` 条事件、`200 MiB` 存储、`20 QPS`、`top_k <= 100`）。
-- **是否支持自带私有盲测数据集或直接用 `curl` / 自写脚本接入？** 支持。可通过 `--fixture <path>` 传入符合夹具 Schema 的自定义 JSON/JSONL 数据集，全部端点严格遵循 [`uamp-spec/openapi.yaml`](../uamp-spec/openapi.yaml) 契约，亦可直接使用 `curl`、`sdks/` 下的零依赖 Python / TypeScript SDK 或自研评测脚本接入。需注意默认演练使用合成样本 `Project Horizon`；若通过 `--fixture <path>` 传入内部或保密数据，请先确认 **Stage-S**（`eval.longmemos.com`）、**Stage-A**（`READER_BASE_URL`）与 **Stage-J**（`JUDGE_BASE_URL`）三处数据去向均符合贵方合规要求（可通过环境变量切换为自有合规端点或本地模型），或通过 **`eval@longmemos.com`** 申请 **NDA 离线二进制纯断网环境核验**。完整 10,957 题长程基准成绩见 [`LongmemOS/longmemos-benchmarks`](https://github.com/LongmemOS/longmemos-benchmarks) 仓。
-- **如何抓包自证验真者 LLM Key、生成答案、参考答案与判分绝不发往 `eval.longmemos.com`？** 可在运行 Step 2–5 时开启 `tcpdump`、Wireshark 或本地代理（`HTTPS_PROXY`）：携带 `LMOS_EVAL_KEY` 的流量仅发往 **Stage-S**（`eval.longmemos.com`），而 **Stage-A**（`READER_API_KEY`，题目 + 最多 20 段召回明文与证据 ID）与 **Stage-J**（`JUDGE_API_KEY`，题目 + 生成答案 + 可回答题参考答案）仅发往您配置的 `READER_BASE_URL` / `JUDGE_BASE_URL` 域名或本地端点。
-- **72 小时后测试数据如何清理？** 网关每小时自动巡检清理过期租户，也可随时联系吊销并执行 0 字节物理粉碎清盘。
+- 正常请求返回 401 时，先检查授权窗口、服务地址和范围。工单中不要粘贴凭据或完整响应。
+- 遇到 409 时，核查原始载荷和重试键。完全相同的请求沿用原键，新写入使用新键。
+- 验真失败时停止演练。按左闭右开的字节区间核对 UTF-8 原文，保留空白、换行及 Unicode 形式。
+- 使用 `--fixture` 指定与样例同结构、含 `sessions` 和 `questions` 的 JSON 对象，用 `--state-file` 隔离运行状态并记录样例摘要。迁入真实数据前请先阅读[兼容与离线退场政策](../spec/SEMVER_AND_COMPATIBILITY.md)。

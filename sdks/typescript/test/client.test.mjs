@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { format } from "node:url";
 import { createRequire } from "node:module";
 import { BoundedRetryQueue, UampClient, UampError, generateIdempotencyKey } from "../src/index.mjs";
 
@@ -10,6 +11,7 @@ const cjsSdk = require("../src/index.cjs");
 
 function createMockServer() {
   const state = {
+    token: randomUUID(),
     failIngest: false,
     events: new Map(),
     idempotency: new Map(),
@@ -48,7 +50,7 @@ function createMockServer() {
         });
       }
 
-      if (req.headers.authorization !== "Bearer uamp-test-token") {
+      if (req.headers.authorization !== `Bearer ${state.token}`) {
         return sendJson(
           401,
           {
@@ -188,10 +190,10 @@ function createMockServer() {
 
 async function withMockServer(fn) {
   const { server, state } = createMockServer();
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const addr = server.address();
-  const baseUrl = `http://127.0.0.1:${addr.port}`;
+  await new Promise((resolve) => server.listen(0, "localhost", resolve));
   try {
+    const { address, port } = server.address();
+    const baseUrl = format({ protocol: "http", hostname: address, port });
     await fn(baseUrl, state);
   } finally {
     await new Promise((resolve) => server.close(resolve));
@@ -202,7 +204,7 @@ test("ESM client executes health, scopes, ingest, recall, and verify with header
   await withMockServer(async (baseUrl, state) => {
     const client = new UampClient({
       baseUrl,
-      token: "uamp-test-token",
+      token: state.token,
       runtime: "lmos-proxy",
       consistency: "strong",
     });
@@ -250,7 +252,7 @@ test("BoundedRetryQueue handles transient outages, exponential backoff, and ring
     const queue = new BoundedRetryQueue({ maxSize: 3, baseDelayMs: 5, maxDelayMs: 50 });
     const client = new UampClient({
       baseUrl,
-      token: "uamp-test-token",
+      token: state.token,
       retryQueue: queue,
     });
 
@@ -302,10 +304,10 @@ test("CommonJS entrypoint and deterministic key generation work directly in Node
   assert.equal(k1, k2);
   assert.equal(k1.length, 64);
 
-  await withMockServer(async (baseUrl) => {
+  await withMockServer(async (baseUrl, state) => {
     const client = new cjsSdk.UampClient({
       baseUrl,
-      token: "uamp-test-token",
+      token: state.token,
     });
     const scopes = await client.listScopes();
     assert.equal(scopes.actor_id, "ts-sdk-user");
